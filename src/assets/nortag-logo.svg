@@ -1,0 +1,13 @@
+<svg width="28" height="28" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- Brand gradient -->
+    <linearGradient id="g" x1="3" y1="25" x2="25" y2="3" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#2563EB"/>
+      <stop offset="1" stop-color="#1E3A8A"/>
+    </linearGradient>
+  </defs>
+  <!-- Rounded square -->
+  <rect x="1.5" y="1.5" width="25" height="25" rx="7" fill="url(#g)"/>
+  <!-- Stylized 'E' / flow mark -->
+  <path d="M8 10.5h9.5M8 14h12M8 17.5h9.5" stroke="white" stroke-width="2.2" stroke-linecap="round"/>
+</svg>
