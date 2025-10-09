@@ -1,3 +1,4 @@
+// src/pages/Scan.jsx
 import { useEffect, useRef, useState } from "react";
 import AppShell from "../components/AppShell.jsx";
 import Card from "../components/Card.jsx";
@@ -6,34 +7,48 @@ import { createLocalItem } from "../lib/store.js";
 import { BrowserMultiFormatReader } from "@zxing/browser";
 import { BarcodeFormat, DecodeHintType } from "@zxing/library";
 
+const LAST_CAM_KEY = "entryflow_last_camera";
+
 export default function Scan() {
   const [result, setResult] = useState("");
   const [status, setStatus] = useState("");
   const [cameras, setCameras] = useState([]);
-  const [deviceId, setDeviceId] = useState("");
+  const [deviceId, setDeviceId] = useState(localStorage.getItem(LAST_CAM_KEY) || "");
   const [camError, setCamError] = useState("");
 
   const videoRef = useRef(null);
   const zxingRef = useRef(null);
   const rafRef = useRef(0);
 
-  // hent kameraer
+  // 1) Hent kameraer – preferer bakkamera
   useEffect(() => {
     (async () => {
       try {
-        const s = await navigator.mediaDevices.getUserMedia({ video: true });
+        // Viktig: gi browseren hint om "environment" først
+        const s = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: "environment" } },
+          audio: false
+        });
         s.getTracks().forEach(t => t.stop());
-      } catch {}
+      } catch { /* bruker kan si nei – vi prøver uansett å liste */ }
+
       const all = await navigator.mediaDevices.enumerateDevices();
       const cams = all.filter(d => d.kind === "videoinput");
       setCameras(cams);
-      if (!deviceId && cams[0]) setDeviceId(cams[0].deviceId);
-    })();
-  }, [deviceId]);
 
-  // start stream + scanner
+      // Hvis vi ikke har valgt før, velg bakkamera automatisk
+      if (!deviceId) {
+        const back = cams.find(c => /back|rear|environment/i.test(c.label)) || cams[0];
+        if (back) setDeviceId(back.deviceId);
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // 2) Start stream + scanner med valgt deviceId
   useEffect(() => {
     if (!deviceId || !videoRef.current) return;
+    localStorage.setItem(LAST_CAM_KEY, deviceId);
 
     let stopped = false;
     let stream;
@@ -41,21 +56,22 @@ export default function Scan() {
     (async () => {
       try {
         setCamError("");
-        stream = await navigator.mediaDevices.getUserMedia({
+        const constraints = {
           audio: false,
           video: {
             deviceId: { exact: deviceId },
             width: { ideal: 1280 },
-            height: { ideal: 720 },
+            height: { ideal: 720 }
           },
-        });
+        };
+        stream = await navigator.mediaDevices.getUserMedia(constraints);
         const v = videoRef.current;
         v.srcObject = stream;
-        v.setAttribute("playsinline", "true");
+        v.setAttribute("playsinline", "true"); // iOS
         v.muted = true;
         await v.play();
 
-        // 1) PRØV NATIVE BARCODEDETECTOR (Chrome/Edge/Android)
+        // A) Prøv native BarcodeDetector (raskest)
         if ("BarcodeDetector" in window) {
           const det = new window.BarcodeDetector({ formats: ["qr_code"] });
           const loop = async () => {
@@ -70,7 +86,7 @@ export default function Scan() {
           return; // ikke start ZXing samtidig
         }
 
-        // 2) FALLBACK: ZXING med korrekt API (decodeFromVideoDevice)
+        // B) Fallback: ZXing
         const hints = new Map();
         hints.set(DecodeHintType.POSSIBLE_FORMATS, [BarcodeFormat.QR_CODE]);
         hints.set(DecodeHintType.TRY_HARDER, true);
@@ -78,13 +94,12 @@ export default function Scan() {
         const reader = new BrowserMultiFormatReader(hints, 150);
         zxingRef.current = reader;
 
-        // NB: denne metoden finnes i @zxing/browser
         await reader.decodeFromVideoDevice(
           deviceId,
           v,
           (res, err) => {
             if (res) setResult(res.getText());
-            // err er ofte "NotFoundException" mellom frames – ignorer
+            // err er ofte NotFoundException mellom frames – ignorer
           }
         );
       } catch (e) {
@@ -110,24 +125,44 @@ export default function Scan() {
     setTimeout(() => setStatus(""), 1500);
   }
 
+  // “Bytt kamera” – sykle mellom kameraene
+  function nextCamera() {
+    if (cameras.length < 2) return;
+    const idx = cameras.findIndex(c => c.deviceId === deviceId);
+    const next = cameras[(idx + 1) % cameras.length];
+    if (next) setDeviceId(next.deviceId);
+  }
+
   return (
     <AppShell title="Scan QR">
       <Card>
-        <div className="flex items-center gap-2 mb-3">
+        <div className="flex items-center justify-between mb-3">
+          <div className="flex items-center gap-2">
             <h1 className="text-lg font-semibold flex items-center gap-2">
   <span className="h-3 w-3 rounded-full bg-brand-600 inline-block"></span>
   Scan QR
 </h1>
 
-          <select className="rounded-lg border p-2" value={deviceId} onChange={e => setDeviceId(e.target.value)}>
-            {cameras.map(c => <option key={c.deviceId} value={c.deviceId}>{c.label || "Kamera"}</option>)}
-          </select>
+            <select
+              className="rounded-lg border p-2 px-3 py-2 text-xs"
+              value={deviceId}
+              onChange={(e) => setDeviceId(e.target.value)}
+            >
+              {cameras.map((c) => (
+                <option key={c.deviceId} value={c.deviceId}>
+                  {c.label || "Kamera"}
+                </option>
+              ))}
+            </select>
+          </div>
+
         </div>
 
         <div className="rounded-2xl overflow-hidden border border-slate-200 bg-black/90">
           <video ref={videoRef} autoPlay playsInline muted className="w-full h-[320px] object-contain bg-black" />
         </div>
         <p className="text-sm text-gray-500 mt-2">
+        
         </p>
         {camError && <p className="text-sm text-red-600 mt-2">{camError}</p>}
       </Card>

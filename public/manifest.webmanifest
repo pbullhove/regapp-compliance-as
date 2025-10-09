@@ -1,6 +1,6 @@
 {
-  "name": "NorTag – RegApp",
-  "short_name": "RegApp",
+  "name": "NorTag",
+  "short_name": "NorTag",
   "description": "Registrer utstyr via QR eller manuelt.",
   "start_url": "/",
   "scope": "/",
