@@ -128,7 +128,6 @@ export default function Scan() {
           <video ref={videoRef} autoPlay playsInline muted className="w-full h-[320px] object-contain bg-black" />
         </div>
         <p className="text-sm text-gray-500 mt-2">
-          Fungerer på <b>localhost</b> uten HTTPS. I produksjon må siden være <b>HTTPS</b>.
         </p>
         {camError && <p className="text-sm text-red-600 mt-2">{camError}</p>}
       </Card>
