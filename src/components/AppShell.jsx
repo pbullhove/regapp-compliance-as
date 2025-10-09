@@ -1,10 +1,12 @@
+import nortagLogo from "../assets/nortag-logo.svg";
+
 export default function AppShell({ title, children }) {
   return (
     <div className="min-h-screen">
       <header className="bg-white/80 backdrop-blur border-b sticky top-0 z-10">
         <div className="mx-auto max-w-2xl px-4 py-3 flex items-center justify-between">
           <a href="/" className="flex items-center gap-2">
-            <img src="/src/assets/nortag-logo.svg" alt="" className="h-6 w-6" />
+            <img src={nortagLogo} alt="NorTag" className="h-6 w-6" />
             <h1 className="text-lg font-semibold tracking-tight">NorTag</h1>
           </a>
           <nav className="text-sm">
