@@ -20,32 +20,67 @@ export default function Scan() {
   const zxingRef = useRef(null);
   const rafRef = useRef(0);
 
-  // 1) Hent kameraer – preferer bakkamera
+  // 1) Finn riktig kamera – prioriter bakkamera robust
   useEffect(() => {
     (async () => {
       try {
-        // Viktig: gi browseren hint om "environment" først
-        const s = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: "environment" } },
-          audio: false
-        });
-        s.getTracks().forEach(t => t.stop());
-      } catch { /* bruker kan si nei – vi prøver uansett å liste */ }
+        // a) Be først om kamera som "environment" for å få labels + faktisk back-track
+        let envStream = null;
+        try {
+          envStream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { exact: "environment" } }, // strengt først
+            audio: false,
+          });
+        } catch {
+          try {
+            envStream = await navigator.mediaDevices.getUserMedia({
+              video: { facingMode: { ideal: "environment" } }, // mer fleksibel
+              audio: false,
+            });
+          } catch {
+            // Fortsetter uten envStream (faller tilbake senere)
+          }
+        }
 
-      const all = await navigator.mediaDevices.enumerateDevices();
-      const cams = all.filter(d => d.kind === "videoinput");
-      setCameras(cams);
+        let envDeviceId = "";
+        if (envStream) {
+          const track = envStream.getVideoTracks()[0];
+          const settings = track?.getSettings?.() || {};
+          envDeviceId = settings.deviceId || "";
+          // Stopp midlertidig stream; vi starter “ordentlig” under
+          envStream.getTracks().forEach((t) => t.stop());
+        }
 
-      // Hvis vi ikke har valgt før, velg bakkamera automatisk
-      if (!deviceId) {
-        const back = cams.find(c => /back|rear|environment/i.test(c.label)) || cams[0];
-        if (back) setDeviceId(back.deviceId);
+        // b) Nå har vi labels; list enheter
+        const all = await navigator.mediaDevices.enumerateDevices();
+        const cams = all.filter((d) => d.kind === "videoinput");
+        setCameras(cams);
+
+        // c) Velg default deviceId i denne prioriteten:
+        //    1) tidligere valgt (localStorage)
+        //    2) envDeviceId (fra ekte environment-track)
+        //    3) første som matcher back|rear|environment i label
+        //    4) første kamera i lista
+        if (!deviceId) {
+          const saved = localStorage.getItem(LAST_CAM_KEY) || "";
+          const bySaved = cams.find((c) => c.deviceId === saved);
+          const byEnv = envDeviceId && cams.find((c) => c.deviceId === envDeviceId);
+          const byLabel = cams.find((c) => /back|rear|environment/i.test(c.label));
+          const fallback = cams[0];
+
+          const preferred =
+            bySaved || byEnv || byLabel || fallback;
+
+          if (preferred) setDeviceId(preferred.deviceId);
+        }
+      } catch (e) {
+        console.warn(e);
       }
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // 2) Start stream + scanner med valgt deviceId
+  // 2) Start stream + skanning for valgt deviceId
   useEffect(() => {
     if (!deviceId || !videoRef.current) return;
     localStorage.setItem(LAST_CAM_KEY, deviceId);
@@ -61,7 +96,7 @@ export default function Scan() {
           video: {
             deviceId: { exact: deviceId },
             width: { ideal: 1280 },
-            height: { ideal: 720 }
+            height: { ideal: 720 },
           },
         };
         stream = await navigator.mediaDevices.getUserMedia(constraints);
@@ -71,7 +106,7 @@ export default function Scan() {
         v.muted = true;
         await v.play();
 
-        // A) Prøv native BarcodeDetector (raskest)
+        // A) Raskest: Native BarcodeDetector
         if ("BarcodeDetector" in window) {
           const det = new window.BarcodeDetector({ formats: ["qr_code"] });
           const loop = async () => {
@@ -83,7 +118,7 @@ export default function Scan() {
             rafRef.current = requestAnimationFrame(loop);
           };
           rafRef.current = requestAnimationFrame(loop);
-          return; // ikke start ZXing samtidig
+          return; // ikke start ZXing hvis BD kjører
         }
 
         // B) Fallback: ZXing
@@ -94,14 +129,10 @@ export default function Scan() {
         const reader = new BrowserMultiFormatReader(hints, 150);
         zxingRef.current = reader;
 
-        await reader.decodeFromVideoDevice(
-          deviceId,
-          v,
-          (res, err) => {
-            if (res) setResult(res.getText());
-            // err er ofte NotFoundException mellom frames – ignorer
-          }
-        );
+        await reader.decodeFromVideoDevice(deviceId, v, (res, err) => {
+          if (res) setResult(res.getText());
+          // err forekommer ofte mellom frames — ignorer
+        });
       } catch (e) {
         setCamError(e?.message || "Klarte ikke starte kamera");
       }
@@ -110,10 +141,12 @@ export default function Scan() {
     return () => {
       stopped = true;
       cancelAnimationFrame(rafRef.current);
-      try { zxingRef.current?.reset(); } catch {}
+      try {
+        zxingRef.current?.reset();
+      } catch {}
       const v = videoRef.current;
       const s = v?.srcObject;
-      if (s && s.getTracks) s.getTracks().forEach(t => t.stop());
+      if (s && s.getTracks) s.getTracks().forEach((t) => t.stop());
       if (v) v.srcObject = null;
     };
   }, [deviceId]);
@@ -125,26 +158,19 @@ export default function Scan() {
     setTimeout(() => setStatus(""), 1500);
   }
 
-  // “Bytt kamera” – sykle mellom kameraene
-  function nextCamera() {
-    if (cameras.length < 2) return;
-    const idx = cameras.findIndex(c => c.deviceId === deviceId);
-    const next = cameras[(idx + 1) % cameras.length];
-    if (next) setDeviceId(next.deviceId);
-  }
-
   return (
     <AppShell title="Scan QR">
       <Card>
         <div className="flex items-center justify-between mb-3">
-          <div className="flex items-center gap-2">
-            <h1 className="text-lg font-semibold flex items-center gap-2">
-  <span className="h-3 w-3 rounded-full bg-brand-600 inline-block"></span>
-  Scan QR
-</h1>
+          <h1 className="text-lg font-semibold flex items-center gap-2">
+            <span className="h-3 w-3 rounded-full bg-brand-600 inline-block"></span>
+            Scan QR
+          </h1>
 
+          {/* Behold kun nedtrekket for eksplisitt valg */}
+          {cameras.length > 0 && (
             <select
-              className="rounded-lg border p-2 px-3 py-2 text-xs"
+              className="rounded-lg border p-2 text-xs"
               value={deviceId}
               onChange={(e) => setDeviceId(e.target.value)}
             >
@@ -154,16 +180,18 @@ export default function Scan() {
                 </option>
               ))}
             </select>
-          </div>
-
+          )}
         </div>
 
         <div className="rounded-2xl overflow-hidden border border-slate-200 bg-black/90">
-          <video ref={videoRef} autoPlay playsInline muted className="w-full h-[320px] object-contain bg-black" />
+          <video
+            ref={videoRef}
+            autoPlay
+            playsInline
+            muted
+            className="w-full h-[320px] object-contain bg-black"
+          />
         </div>
-        <p className="text-sm text-gray-500 mt-2">
-        
-        </p>
         {camError && <p className="text-sm text-red-600 mt-2">{camError}</p>}
       </Card>
 
@@ -171,8 +199,12 @@ export default function Scan() {
         <h2 className="text-lg font-semibold mb-2">Resultat</h2>
         <pre className="text-sm break-all mb-3">{result || "Ingen kode funnet enda."}</pre>
         <div className="flex gap-2">
-          <Button onClick={save} disabled={!result}>Legg inn</Button>
-          <Button as="a" href="/" variant="secondary">Tilbake</Button>
+          <Button onClick={save} disabled={!result}>
+            Legg inn
+          </Button>
+          <Button as="a" href="/" variant="secondary">
+            Tilbake
+          </Button>
         </div>
         {status && <p className="mt-2 text-sm text-gray-600">{status}</p>}
       </Card>
