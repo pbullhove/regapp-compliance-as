@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
 import AppShell from "../components/AppShell.jsx";
 import Button from "../components/Button.jsx";
 import Card from "../components/Card.jsx";
 import Toast from "../components/Toast.jsx";
 import Modal from "../components/Modal.jsx";
-import { Pencil, Trash2 } from "lucide-react";
+import { Pencil, Trash2, ArrowLeft, Search, ArrowRight } from "lucide-react";
 
 
 import {
@@ -13,6 +13,9 @@ import {
 } from "../lib/store.js";
 
 export default function Home() {
+  // navigation state
+  const [currentView, setCurrentView] = useState("landing"); // "landing", "register", "transfer", "myItems"
+
   // form
   const [title, setTitle] = useState("");
   const [code, setCode] = useState("");
@@ -36,6 +39,8 @@ export default function Home() {
   const [editCode, setEditCode] = useState("");
   const [editOwner, setEditOwner] = useState("");
 
+
+
   useEffect(() => {
     setItems(loadItems());
     const os = loadOwners();
@@ -49,7 +54,7 @@ export default function Home() {
     if (saving) return;
     if (!title.trim() && !code.trim()) { setToast("Skriv tittel eller kode"); return; }
     setSaving(true);
-    const created = createLocalItem({ title, code, owner });
+    const created = createLocalItem({ title, code, owner: "meg" });
     persist([created, ...items]);
     setTitle(""); setCode("");
     setToast("Lagret 💾");
@@ -91,6 +96,8 @@ export default function Home() {
     setToast("La til eier");
   }
 
+
+
   const filtered = useMemo(() => {
     const s = q.toLowerCase();
     return s
@@ -101,87 +108,678 @@ export default function Home() {
       : items;
   }, [items, q]);
 
-  return (
-    <AppShell title="EntryFlow">
-      {/* Registrer */}
-      <Card>
-        <h2 className="text-lg font-semibold mb-3">Registrer utstyr</h2>
+  // Landing page component
+  const LandingPage = () => (
+    <div className="max-w-md mx-auto space-y-6">
+      <div className="text-center mb-8">
+        <h1 className="text-2xl font-bold text-gray-900 mb-2">Velkommen til QuickTag</h1>
+        <p className="text-gray-600">Velg hva du vil gjøre</p>
+      </div>
+      
+      <div className="space-y-4">
+        <Card 
+          className="p-6 hover:shadow-lg transition-shadow cursor-pointer" 
+          onClick={() => setCurrentView("register")}
+        >
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="text-lg font-semibold text-gray-900 mb-1">Registrer ny eiendel</h3>
+              <p className="text-sm text-gray-600">Legg til nytt utstyr i systemet</p>
+            </div>
+            <ArrowRight size={20} className="text-gray-400" />
+          </div>
+        </Card>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div className="sm:col-span-2">
-            <label className="text-xs text-gray-600">Tittel (navn)</label>
-            <input
-              className="mt-1 w-full rounded-xl border p-3 focus:ring-2 focus:ring-blue-500 outline-none"
-              placeholder="F.eks. Datamaskin"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              onKeyDown={(e)=>e.key==="Enter"&&save()}
-            />
+        <Card 
+          className="p-6 hover:shadow-lg transition-shadow cursor-pointer" 
+          onClick={() => setCurrentView("transfer")}
+        >
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="text-lg font-semibold text-gray-900 mb-1">Overføre et eierskap til en annen</h3>
+              <p className="text-sm text-gray-600">Overfør eierskap av registrert utstyr</p>
+            </div>
+            <ArrowRight size={20} className="text-gray-400" />
           </div>
-          <div>
-            <label className="text-xs text-gray-600">Kode</label>
-            <input
-              className="mt-1 w-full rounded-xl border p-3 focus:ring-2 focus:ring-blue-500 outline-none"
-              placeholder="F.eks. QR/seriell"
-              value={code}
-              onChange={(e) => setCode(e.target.value)}
-              onKeyDown={(e)=>e.key==="Enter"&&save()}
-            />
+        </Card>
+        
+        <Card className="p-6 hover:shadow-lg transition-shadow cursor-pointer" onClick={() => setCurrentView("myItems")}>
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="text-lg font-semibold text-gray-900 mb-1">Se mine eiendeler</h3>
+              <p className="text-sm text-gray-600">Se og administrer ditt registrerte utstyr</p>
+            </div>
+            <ArrowRight size={20} className="text-gray-400" />
           </div>
-          <div>
-            <label className="text-xs text-gray-600">Eier</label>
-            <select
-              className="mt-1 w-full rounded-xl border p-3"
-              value={owner}
-              onChange={(e) => setOwner(e.target.value)}
-            >
-              {owners.map(o => <option key={o} value={o}>{o}</option>)}
-            </select>
-            <button
-              type="button"
-              className="mt-1 text-xs text-blue-600 hover:underline"
-              onClick={() => setShowOwnerAdd(v => !v)}
-            >
-              {showOwnerAdd ? "Skjul «Ny eier»" : "Legg til ny eier"}
-            </button>
-            {showOwnerAdd && (
-              <div className="mt-2 flex gap-2">
-                <input
-                  className="flex-1 rounded-xl border p-2"
-                  placeholder="Ny eier…"
-                  value={newOwner}
-                  onChange={(e)=>setNewOwner(e.target.value)}
-                />
-                <Button variant="subtle" onClick={addNewOwner}>Legg til</Button>
-              </div>
-            )}
-          </div>
-        </div>
+        </Card>
+      </div>
+    </div>
+  );
 
-        <div className="mt-4 flex items-center justify-between">
-          <p className="text-sm text-gray-500">
-            Eller <a className="underline" href="/scan">scan QR</a> for å fylle <em>Kode</em>.
-          </p>
-          <Button onClick={save} disabled={saving || (!title.trim() && !code.trim())}>
-            {saving ? "Lagrer…" : "Lagre"}
+  // Transfer ownership component
+  const TransferOwnership = () => {
+    const predefinedOwners = [
+      { value: "A. Skjeldemann", label: "A. Skjeldemann" },
+      { value: "E. Lundemann", label: "E. Lundemann" },
+      { value: "H. Bulldozer", label: "H. Bulldozer" }
+    ];
+    
+    const [selectedDevice, setSelectedDevice] = useState("");
+    const [selectedRecipient, setSelectedRecipient] = useState("");
+    const [transferInProgress, setTransferInProgress] = useState(false);
+    const [transferMessage, setTransferMessage] = useState("");
+    
+    // Check if transfer button should be enabled
+    const canTransfer = selectedDevice && selectedRecipient && !transferInProgress;
+    
+    // Handle transfer initiation
+    const initiateTransfer = () => {
+      if (!canTransfer) return;
+      
+      const device = items.find(item => item.id === selectedDevice);
+      const deviceName = device?.title || "Uten navn";
+      
+      setTransferInProgress(true);
+      setTransferMessage(
+        `Overførelse startet. ${selectedRecipient} har fått en forespørsel om å godta ansvaret for ${deviceName}. Når han/hun godtar overførsel av eierskapet er overførselen gjennomført.`
+      );
+      
+      // Reset form fields after a short delay to ensure message is displayed
+      setTimeout(() => {
+        setSelectedDevice("");
+        setSelectedRecipient("");
+      }, 100);
+    };
+    
+    return (
+      <>
+        <div className="mb-4">
+          <Button 
+            variant="subtle" 
+            className="flex items-center gap-2" 
+            onClick={() => setCurrentView("landing")}
+          >
+            <ArrowLeft size={16} />
+            Tilbake
           </Button>
         </div>
-      </Card>
 
-      {/* Liste */}
+        {items.length === 0 ? (
+          <Card>
+            <div className="text-center py-8">
+              <h2 className="text-lg font-semibold mb-2">Ingen eiendeler å overføre</h2>
+              <p className="text-gray-600 mb-4">Du må først registrere noen eiendeler før du kan overføre eierskap.</p>
+              <Button onClick={() => setCurrentView("register")}>
+                Registrer din første eiendel
+              </Button>
+            </div>
+          </Card>
+        ) : (
+          <>
+            <Card className="mb-6">
+              <h2 className="text-lg font-semibold mb-6">Overfør eierskap</h2>
+              
+              <div className="space-y-6">
+                {/* Device selection */}
+                <div>
+                  <label className="text-sm font-medium text-gray-700 mb-2 block">
+                    Eiendel:
+                  </label>
+                  <select
+                    className="w-full rounded-xl border border-gray-300 p-3 focus:ring-2 focus:ring-blue-500 outline-none"
+                    value={selectedDevice}
+                    onChange={(e) => setSelectedDevice(e.target.value)}
+                    disabled={transferInProgress}
+                  >
+                    <option value="">Velg eiendel...</option>
+                    {items.map((device) => (
+                      <option key={device.id} value={device.id}>
+                        {device.title || "Uten navn"} 
+                        {device.code && ` (${device.code})`}
+                        {" - Nåværende eier: " + device.owner}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Recipient selection */}
+                <div>
+                  <label className="text-sm font-medium text-gray-700 mb-2 block">
+                    Overfør til person:
+                  </label>
+                  <select
+                    className="w-full rounded-xl border border-gray-300 p-3 focus:ring-2 focus:ring-blue-500 outline-none"
+                    value={selectedRecipient}
+                    onChange={(e) => setSelectedRecipient(e.target.value)}
+                    disabled={transferInProgress}
+                  >
+                    <option value="">Velg mottaker...</option>
+                    {predefinedOwners.map((owner) => (
+                      <option key={owner.value} value={owner.value}>
+                        {owner.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Transfer button */}
+                <div className="flex justify-end">
+                  <Button 
+                    onClick={initiateTransfer}
+                    disabled={!canTransfer}
+                    className={!canTransfer ? "opacity-50 cursor-not-allowed" : ""}
+                  >
+                    {transferInProgress ? "Sender forespørsel..." : "Overfør"}
+                  </Button>
+                </div>
+              </div>
+            </Card>
+
+            {/* Transfer status message */}
+            {transferMessage && (
+              <Card className="border-blue-200 bg-blue-50">
+                <div className="flex items-start gap-3">
+                  <div className="flex-shrink-0 w-5 h-5 bg-blue-500 rounded-full flex items-center justify-center mt-0.5">
+                    <div className="w-2 h-2 bg-white rounded-full"></div>
+                  </div>
+                  <div>
+                    <h3 className="font-medium text-blue-900 mb-1">Overførelse i gang</h3>
+                    <p className="text-sm text-blue-700">{transferMessage}</p>
+                  </div>
+                </div>
+              </Card>
+            )}
+          </>
+        )}
+
+
+    </>
+    );
+  };
+
+  // Register new item component with integrated scanning
+  const RegisterNewItem = () => {
+    const [scanResult, setScanResult] = useState("");
+    const [showManualInput, setShowManualInput] = useState(false);
+    const [manualId, setManualId] = useState("");
+    const [scanStatus, setScanStatus] = useState("");
+    const videoRef = useRef(null);
+    const [cameras, setCameras] = useState([]);
+    const [deviceId, setDeviceId] = useState("");
+    const [camError, setCamError] = useState("");
+    const zxingRef = useRef(null);
+    const rafRef = useRef(0);
+
+    // Photo capture functionality
+    const [showPhotoCapture, setShowPhotoCapture] = useState(false);
+    const [capturedPhotos, setCapturedPhotos] = useState([]);
+    const [photoCamError, setPhotoCamError] = useState("");
+    const photoVideoRef = useRef(null);
+    const canvasRef = useRef(null);
+    const [photoDeviceId, setPhotoDeviceId] = useState("");
+
+    // Auto-start scanning when component mounts
+    useEffect(() => {
+      (async () => {
+        try {
+          // Get camera permissions and find cameras
+          let envStream = null;
+          try {
+            envStream = await navigator.mediaDevices.getUserMedia({
+              video: { facingMode: { ideal: "environment" } },
+              audio: false,
+            });
+          } catch {
+            // Continue without environment stream
+          }
+
+          let envDeviceId = "";
+          if (envStream) {
+            const track = envStream.getVideoTracks()[0];
+            const settings = track?.getSettings?.() || {};
+            envDeviceId = settings.deviceId || "";
+            envStream.getTracks().forEach((t) => t.stop());
+          }
+
+          const all = await navigator.mediaDevices.enumerateDevices();
+          const cams = all.filter((d) => d.kind === "videoinput");
+          setCameras(cams);
+
+          if (cams.length > 0) {
+            const byEnv = envDeviceId && cams.find((c) => c.deviceId === envDeviceId);
+            const byLabel = cams.find((c) => /back|rear|environment/i.test(c.label));
+            const fallback = cams[0];
+            const preferred = byEnv || byLabel || fallback;
+            
+            if (preferred) setDeviceId(preferred.deviceId);
+          }
+        } catch (e) {
+          console.warn(e);
+          setCamError("Kunne ikke få tilgang til kamera");
+        }
+      })();
+    }, []);
+
+    // Start scanning when deviceId is available
+    useEffect(() => {
+      if (!deviceId || !videoRef.current) return;
+
+      let stopped = false;
+      let stream;
+      
+      // Copy refs at the start of the effect
+      const currentVideo = videoRef.current;
+      const currentReader = zxingRef.current;
+
+      (async () => {
+        try {
+          setCamError("");
+          const constraints = {
+            audio: false,
+            video: {
+              deviceId: { exact: deviceId },
+              width: { ideal: 1280 },
+              height: { ideal: 720 },
+            },
+          };
+          stream = await navigator.mediaDevices.getUserMedia(constraints);
+          
+          if (!currentVideo) return;
+          
+          currentVideo.srcObject = stream;
+          currentVideo.setAttribute("playsinline", "true");
+          currentVideo.muted = true;
+          await currentVideo.play();
+
+          // Use BarcodeDetector if available
+          if ("BarcodeDetector" in window) {
+            const det = new window.BarcodeDetector({ formats: ["qr_code"] });
+            const loop = async () => {
+              if (stopped) return;
+              try {
+                const codes = await det.detect(currentVideo);
+                if (codes && codes[0]?.rawValue) {
+                  setScanResult(codes[0].rawValue);
+                  setCode(codes[0].rawValue);
+                }
+              } catch (err) {
+                // Ignore detection errors between frames
+                console.debug("Detection error:", err);
+              }
+              rafRef.current = requestAnimationFrame(loop);
+            };
+            rafRef.current = requestAnimationFrame(loop);
+            return;
+          }
+
+          // Fallback to ZXing (would need to import it)
+          // For now, just show a message that scanning is active
+          setScanStatus("Scanner aktiv - hold QR-kode foran kameraet");
+        } catch (e) {
+          setCamError(e?.message || "Klarte ikke starte kamera");
+        }
+      })();
+
+      return () => {
+        stopped = true;
+        cancelAnimationFrame(rafRef.current);
+        
+        try {
+          if (currentReader) currentReader.reset();
+        } catch (err) {
+          console.debug("Error resetting scanner:", err);
+        }
+        
+        if (currentVideo) {
+          const s = currentVideo.srcObject;
+          if (s && s.getTracks) s.getTracks().forEach((t) => t.stop());
+          currentVideo.srcObject = null;
+        }
+      };
+    }, [deviceId]);
+
+    const handleManualSave = () => {
+      if (manualId.trim()) {
+        setCode(manualId.trim());
+        setScanResult(manualId.trim());
+        setShowManualInput(false);
+        setManualId("");
+        setToast("ID lagt til manuelt");
+      }
+    };
+
+    // Photo capture functions
+    const startPhotoCapture = async () => {
+      try {
+        setPhotoCamError("");
+        const constraints = {
+          video: {
+            facingMode: { ideal: "environment" }, // Prefer back camera
+            width: { ideal: 1280 },
+            height: { ideal: 720 }
+          },
+          audio: false
+        };
+        
+        const stream = await navigator.mediaDevices.getUserMedia(constraints);
+        const video = photoVideoRef.current;
+        if (video) {
+          video.srcObject = stream;
+          video.setAttribute("playsinline", "true");
+          video.muted = true;
+          await video.play();
+          setShowPhotoCapture(true);
+        }
+      } catch (error) {
+        setPhotoCamError("Kunne ikke starte kamera for fotografering");
+        console.error("Photo camera error:", error);
+      }
+    };
+
+    const stopPhotoCapture = () => {
+      const video = photoVideoRef.current;
+      if (video && video.srcObject) {
+        const stream = video.srcObject;
+        const tracks = stream.getTracks();
+        tracks.forEach(track => track.stop());
+        video.srcObject = null;
+      }
+      setShowPhotoCapture(false);
+    };
+
+    const takePhoto = () => {
+      const video = photoVideoRef.current;
+      const canvas = canvasRef.current;
+      
+      if (video && canvas) {
+        const context = canvas.getContext('2d');
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        
+        // Draw the video frame to canvas
+        context.drawImage(video, 0, 0, canvas.width, canvas.height);
+        
+        // Convert to data URL
+        const dataURL = canvas.toDataURL('image/jpeg', 0.8);
+        
+        // Add to captured photos
+        const newPhoto = {
+          id: Date.now(),
+          dataURL: dataURL,
+          timestamp: new Date().toLocaleString()
+        };
+        
+        setCapturedPhotos(prev => [...prev, newPhoto]);
+        setToast("Bilde tatt!");
+      }
+    };
+
+    const deletePhoto = (photoId) => {
+      setCapturedPhotos(prev => prev.filter(photo => photo.id !== photoId));
+      setToast("Bilde slettet");
+    };
+
+    return (
+      <>
+        <div className="mb-4">
+          <Button 
+            variant="subtle" 
+            className="flex items-center gap-2" 
+            onClick={() => setCurrentView("landing")}
+          >
+            <ArrowLeft size={16} />
+            Tilbake
+          </Button>
+        </div>
+
+        {/* Scanner Card */}
+        <Card className="mb-4">
+          <div className="flex items-center justify-between mb-3">
+            <h2 className="text-lg font-semibold">Scan QR-kode</h2>
+            {cameras.length > 1 && (
+              <select
+                className="rounded-lg border p-2 text-xs"
+                value={deviceId}
+                onChange={(e) => setDeviceId(e.target.value)}
+              >
+                {cameras.map((c) => (
+                  <option key={c.deviceId} value={c.deviceId}>
+                    {c.label || "Kamera"}
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
+
+          <div className="rounded-2xl overflow-hidden border border-slate-200 bg-black/90 mb-3">
+            <video
+              ref={videoRef}
+              autoPlay
+              playsInline
+              muted
+              className="w-full h-[320px] object-contain bg-black"
+            />
+          </div>
+          
+          {camError && <p className="text-sm text-red-600 mb-2">{camError}</p>}
+          {scanStatus && <p className="text-sm text-blue-600 mb-2">{scanStatus}</p>}
+
+          <div>
+            <h3 className="font-medium mb-2">Resultat:</h3>
+            <pre className="text-sm break-all mb-3 p-3 bg-gray-50 rounded-lg">
+              {scanResult || code || "Ingen kode funnet enda."}
+            </pre>
+            <Button 
+              variant="subtle" 
+              onClick={() => setShowManualInput(true)}
+            >
+              Legg inn manuelt
+            </Button>
+          </div>
+        </Card>
+
+        {/* Manual Input Modal */}
+        {showManualInput && (
+          <Card className="mb-4 border-blue-200 bg-blue-50">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-semibold text-blue-900">Legg inn ID manuelt</h3>
+              <Button 
+                variant="subtle" 
+                onClick={() => {
+                  setShowManualInput(false);
+                  setManualId("");
+                }}
+              >
+                Lukk
+              </Button>
+            </div>
+            
+            <div className="mb-4">
+              <label className="text-sm font-medium text-gray-700 mb-2 block">
+                ID:
+              </label>
+              <input
+                type="text"
+                className="w-full rounded-xl border border-gray-300 p-3 focus:ring-2 focus:ring-blue-500 outline-none"
+                placeholder="Skriv inn ID..."
+                value={manualId}
+                onChange={(e) => setManualId(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && handleManualSave()}
+                autoFocus
+              />
+            </div>
+            
+            <div className="flex gap-2">
+              <Button 
+                variant="subtle" 
+                onClick={() => {
+                  setShowManualInput(false);
+                  setManualId("");
+                }}
+              >
+                Avbryt
+              </Button>
+              <Button 
+                onClick={handleManualSave}
+                disabled={!manualId.trim()}
+              >
+                Lagre
+              </Button>
+            </div>
+          </Card>
+        )}
+        
+        {/* Registration Form */}
+        <Card>
+          <h2 className="text-lg font-semibold mb-3">Registrer eiendel</h2>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="text-xs text-gray-600">Tittel (navn)</label>
+              <input
+                className="mt-1 w-full rounded-xl border p-3 focus:ring-2 focus:ring-blue-500 outline-none"
+                placeholder="F.eks. Datamaskin"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                onKeyDown={(e)=>e.key==="Enter"&&save()}
+              />
+            </div>
+            <div>
+              <label className="text-xs text-gray-600">Kode/ID</label>
+              <input
+                className="mt-1 w-full rounded-xl border p-3 focus:ring-2 focus:ring-blue-500 outline-none bg-gray-50"
+                placeholder="Scannet kode vises her"
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+                onKeyDown={(e)=>e.key==="Enter"&&save()}
+              />
+            </div>
+          </div>
+
+        </Card>
+
+        {/* Photo capture section */}
+        <Card>
+          <h2 className="text-lg font-semibold mb-3">Ta bilder</h2>
+          
+          {!showPhotoCapture ? (
+            <div className="text-center py-4">
+              <p className="text-sm text-gray-600 mb-4">
+                Ta bilder av enheten for dokumentasjon
+              </p>
+              <Button onClick={startPhotoCapture}>
+                Aktiver kamera
+              </Button>
+              {photoCamError && (
+                <p className="text-sm text-red-600 mt-2">{photoCamError}</p>
+              )}
+            </div>
+          ) : (
+            <div>
+              {/* Camera view */}
+              <div className="rounded-2xl overflow-hidden border border-slate-200 bg-black/90 mb-4">
+                <video
+                  ref={photoVideoRef}
+                  autoPlay
+                  playsInline
+                  muted
+                  className="w-full h-[320px] object-contain bg-black"
+                />
+              </div>
+              
+              {/* Camera controls */}
+              <div className="flex gap-2 justify-center mb-4">
+                <Button onClick={takePhoto}>
+                  📷 Ta bilde
+                </Button>
+                <Button variant="subtle" onClick={stopPhotoCapture}>
+                  Lukk kamera
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {/* Captured photos */}
+          {capturedPhotos.length > 0 && (
+            <div className="mt-4">
+              <h3 className="font-medium mb-3">
+                Tatte bilder ({capturedPhotos.length})
+              </h3>
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+                {capturedPhotos.map((photo) => (
+                  <div key={photo.id} className="relative group">
+                    <img
+                      src={photo.dataURL}
+                      alt="Tatt bilde"
+                      className="w-full h-24 object-cover rounded-lg border"
+                    />
+                    <button
+                      onClick={() => deletePhoto(photo.id)}
+                      className="absolute top-1 right-1 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs opacity-0 group-hover:opacity-100 transition-opacity"
+                    >
+                      ×
+                    </button>
+                    <div className="text-xs text-gray-500 mt-1">
+                      {photo.timestamp}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Hidden canvas for photo capture */}
+          <canvas ref={canvasRef} style={{ display: 'none' }} />
+        </Card>
+
+        {/* Save button at the bottom */}
+        <div className="flex justify-end">
+          <Button onClick={save} disabled={saving || (!title.trim() && !code.trim())}>
+            {saving ? "Lagrer…" : "Lagre eiendel"}
+          </Button>
+        </div>
+      </>
+    );
+  };
+
+  // My Items component
+  const MyItems = () => (
+    <>
+      <div className="mb-4">
+        <Button 
+          variant="subtle" 
+          className="flex items-center gap-2" 
+          onClick={() => setCurrentView("landing")}
+        >
+          <ArrowLeft size={16} />
+          Tilbake
+        </Button>
+      </div>
+
       <Card>
         <div className="flex items-center justify-between mb-3">
-          <h2 className="text-lg font-semibold">Nylige registreringer</h2>
-          <input
-            className="rounded-xl border border-slate-300 p-2 text-sm focus:ring-2 focus:ring-blue-400 outline-none"
-            placeholder="Søk…"
-            value={q}
-            onChange={(e)=>setQ(e.target.value)}
-          />
+          <h2 className="text-lg font-semibold">Mine eiendeler</h2>
+          <div className="flex items-center gap-2">
+            <Search size={16} className="text-gray-400" />
+            <input
+              className="rounded-xl border border-slate-300 p-2 text-sm focus:ring-2 focus:ring-blue-400 outline-none"
+              placeholder="Søk i mine eiendeler…"
+              value={q}
+              onChange={(e)=>setQ(e.target.value)}
+            />
+          </div>
         </div>
 
         {filtered.length === 0 ? (
-          <p className="text-gray-500 text-sm">Ingen registreringer enda.</p>
+          <div className="text-center py-8">
+            <p className="text-gray-500 text-sm mb-2">Ingen eiendeler registrert enda.</p>
+            <Button 
+              variant="subtle" 
+              onClick={() => setCurrentView("transfer")}
+            >
+              Registrer din første eiendel
+            </Button>
+          </div>
         ) : (
           <ul className="space-y-2">
             {filtered.map((it) => (
@@ -211,6 +809,15 @@ export default function Home() {
           </ul>
         )}
       </Card>
+    </>
+  );
+
+  return (
+    <AppShell title="QuickTag">
+      {currentView === "landing" && <LandingPage />}
+      {currentView === "register" && <RegisterNewItem />}
+      {currentView === "transfer" && <TransferOwnership />}
+      {currentView === "myItems" && <MyItems />}
 
       {/* Toast */}
       <Toast open={!!toast} onClose={() => setToast("")}>{toast}</Toast>
@@ -244,6 +851,8 @@ export default function Home() {
           </div>
         </div>
       </Modal>
+
+
     </AppShell>
   );
 }

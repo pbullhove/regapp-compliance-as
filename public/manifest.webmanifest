@@ -1,6 +1,6 @@
 {
-  "name": "NorTag",
-  "short_name": "NorTag",
+  "name": "QuickTag",
+  "short_name": "QuickTag",
   "description": "Registrer utstyr enkelt via QR eller manuelt.",
   "start_url": "/",
   "display": "standalone",
