@@ -15,62 +15,52 @@ export default function Scan() {
   const [cameras, setCameras] = useState([]);
   const [deviceId, setDeviceId] = useState(localStorage.getItem(LAST_CAM_KEY) || "");
   const [camError, setCamError] = useState("");
+  const [engine, setEngine] = useState(""); // "BD" | "ZX" | ""
 
   const videoRef = useRef(null);
-  const zxingRef = useRef(null);
+  const zxingReaderRef = useRef(null);
+  const zxingControlsRef = useRef(null);
   const rafRef = useRef(0);
+  const lastValueRef = useRef("");
 
-  // 1) Finn riktig kamera – prioriter bakkamera robust
+  // 1) Finn kamera – prioriter bakkamera
   useEffect(() => {
     (async () => {
       try {
-        // a) Be først om kamera som "environment" for å få labels + faktisk back-track
+        // Få labels + deviceId for bakkamera
         let envStream = null;
         try {
           envStream = await navigator.mediaDevices.getUserMedia({
-            video: { facingMode: { exact: "environment" } }, // strengt først
+            video: { facingMode: { exact: "environment" } },
             audio: false,
           });
         } catch {
           try {
             envStream = await navigator.mediaDevices.getUserMedia({
-              video: { facingMode: { ideal: "environment" } }, // mer fleksibel
+              video: { facingMode: { ideal: "environment" } },
               audio: false,
             });
-          } catch {
-            // Fortsetter uten envStream (faller tilbake senere)
-          }
+          } catch {}
         }
 
         let envDeviceId = "";
         if (envStream) {
           const track = envStream.getVideoTracks()[0];
-          const settings = track?.getSettings?.() || {};
-          envDeviceId = settings.deviceId || "";
-          // Stopp midlertidig stream; vi starter “ordentlig” under
+          envDeviceId = track?.getSettings?.().deviceId || "";
           envStream.getTracks().forEach((t) => t.stop());
         }
 
-        // b) Nå har vi labels; list enheter
         const all = await navigator.mediaDevices.enumerateDevices();
         const cams = all.filter((d) => d.kind === "videoinput");
         setCameras(cams);
 
-        // c) Velg default deviceId i denne prioriteten:
-        //    1) tidligere valgt (localStorage)
-        //    2) envDeviceId (fra ekte environment-track)
-        //    3) første som matcher back|rear|environment i label
-        //    4) første kamera i lista
         if (!deviceId) {
           const saved = localStorage.getItem(LAST_CAM_KEY) || "";
           const bySaved = cams.find((c) => c.deviceId === saved);
           const byEnv = envDeviceId && cams.find((c) => c.deviceId === envDeviceId);
           const byLabel = cams.find((c) => /back|rear|environment/i.test(c.label));
           const fallback = cams[0];
-
-          const preferred =
-            bySaved || byEnv || byLabel || fallback;
-
+          const preferred = bySaved || byEnv || byLabel || fallback;
           if (preferred) setDeviceId(preferred.deviceId);
         }
       } catch (e) {
@@ -80,17 +70,48 @@ export default function Scan() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // 2) Start stream + skanning for valgt deviceId
+  // 2) Start én stream → bruk samme video for BD eller ZX
   useEffect(() => {
     if (!deviceId || !videoRef.current) return;
     localStorage.setItem(LAST_CAM_KEY, deviceId);
 
     let stopped = false;
     let stream;
+    let failoverTimer;
+
+    const setOnce = (val) => {
+      if (!val) return;
+      if (lastValueRef.current === val) return;
+      lastValueRef.current = val;
+      setResult(val);
+      // navigator.vibrate?.(15); // valgfritt
+    };
+
+    async function startZXingFromVideo(videoEl) {
+      if (stopped) return;
+      setEngine("ZX");
+
+      const hints = new Map();
+      hints.set(DecodeHintType.POSSIBLE_FORMATS, [BarcodeFormat.QR_CODE]);
+      hints.set(DecodeHintType.TRY_HARDER, true);
+
+      const reader = new BrowserMultiFormatReader(hints, 200);
+      zxingReaderRef.current = reader;
+
+      const controls = reader.decodeFromVideoElement(videoEl, (res /*, err */) => {
+        if (stopped) return;
+        if (res) setOnce(res.getText());
+      });
+
+      zxingControlsRef.current = controls;
+    }
 
     (async () => {
       try {
         setCamError("");
+        setEngine("");
+        lastValueRef.current = "";
+
         const constraints = {
           audio: false,
           video: {
@@ -99,40 +120,61 @@ export default function Scan() {
             height: { ideal: 720 },
           },
         };
+
+        // Start stream på video
         stream = await navigator.mediaDevices.getUserMedia(constraints);
         const v = videoRef.current;
         v.srcObject = stream;
-        v.setAttribute("playsinline", "true"); // iOS
+        v.setAttribute("playsinline", "true");
         v.muted = true;
         await v.play();
+        await new Promise((r) => {
+          if (v.readyState >= 2) return r();
+          v.onloadedmetadata = () => r();
+        });
 
-        // A) Raskest: Native BarcodeDetector
-        if ("BarcodeDetector" in window) {
+        // A) BarcodeDetector – kun hvis qr_code faktisk støttes
+        let bdSupported = false;
+        try {
+          if ("BarcodeDetector" in window) {
+            const fmts = (await window.BarcodeDetector.getSupportedFormats?.()) || [];
+            bdSupported = Array.isArray(fmts) && fmts.map(String).includes("qr_code");
+          }
+        } catch {
+          bdSupported = false;
+        }
+
+        if (bdSupported) {
+          setEngine("BD");
           const det = new window.BarcodeDetector({ formats: ["qr_code"] });
+          let hit = false;
+
           const loop = async () => {
             if (stopped) return;
             try {
               const codes = await det.detect(v);
-              if (codes && codes[0]?.rawValue) setResult(codes[0].rawValue);
+              const value = codes?.[0]?.rawValue;
+              if (value) {
+                hit = true;
+                setOnce(value);
+              }
             } catch {}
             rafRef.current = requestAnimationFrame(loop);
           };
           rafRef.current = requestAnimationFrame(loop);
-          return; // ikke start ZXing hvis BD kjører
+
+          // Failover til ZX hvis BD ikke treffer raskt
+          failoverTimer = setTimeout(() => {
+            if (!hit && !stopped) {
+              cancelAnimationFrame(rafRef.current);
+              startZXingFromVideo(v);
+            }
+          }, 2500);
+          return;
         }
 
-        // B) Fallback: ZXing
-        const hints = new Map();
-        hints.set(DecodeHintType.POSSIBLE_FORMATS, [BarcodeFormat.QR_CODE]);
-        hints.set(DecodeHintType.TRY_HARDER, true);
-
-        const reader = new BrowserMultiFormatReader(hints, 150);
-        zxingRef.current = reader;
-
-        await reader.decodeFromVideoDevice(deviceId, v, (res, err) => {
-          if (res) setResult(res.getText());
-          // err forekommer ofte mellom frames — ignorer
-        });
+        // B) Ingen BD → ZX direkte fra samme video
+        await startZXingFromVideo(v);
       } catch (e) {
         setCamError(e?.message || "Klarte ikke starte kamera");
       }
@@ -140,9 +182,12 @@ export default function Scan() {
 
     return () => {
       stopped = true;
+      clearTimeout(failoverTimer);
       cancelAnimationFrame(rafRef.current);
+
       try {
-        zxingRef.current?.reset();
+        zxingControlsRef.current?.stop?.();
+        zxingReaderRef.current?.reset?.();
       } catch {}
       const v = videoRef.current;
       const s = v?.srcObject;
@@ -163,11 +208,10 @@ export default function Scan() {
       <Card>
         <div className="flex items-center justify-between mb-3">
           <h1 className="text-lg font-semibold flex items-center gap-2">
-            <span className="h-3 w-3 rounded-full bg-brand-600 inline-block"></span>
+            <span className="h-3 w-3 rounded-full bg-brand-600 inline-block" />
             Scan QR
           </h1>
 
-          {/* Behold kun nedtrekket for eksplisitt valg */}
           {cameras.length > 0 && (
             <select
               className="rounded-lg border p-2 text-xs"
@@ -183,7 +227,7 @@ export default function Scan() {
           )}
         </div>
 
-        <div className="rounded-2xl overflow-hidden border border-slate-200 bg-black/90">
+        <div className="rounded-2xl overflow-hidden border border-slate-200 bg-black">
           <video
             ref={videoRef}
             autoPlay
@@ -192,6 +236,11 @@ export default function Scan() {
             className="w-full h-[320px] object-contain bg-black"
           />
         </div>
+
+        <p className="text-xs text-slate-500 mt-2">
+          Motor: <b>{engine || "starter…"}</b>
+        </p>
+
         {camError && <p className="text-sm text-red-600 mt-2">{camError}</p>}
       </Card>
 
