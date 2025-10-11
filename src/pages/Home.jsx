@@ -813,7 +813,7 @@ export default function Home() {
   );
 
   return (
-    <AppShell title="QuickTag">
+    <AppShell title="QuickTag" onNavigate={setCurrentView}>
       {currentView === "landing" && <LandingPage />}
       {currentView === "register" && <RegisterNewItem />}
       {currentView === "transfer" && <TransferOwnership />}
