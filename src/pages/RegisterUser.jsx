@@ -1,5 +1,5 @@
 
 
-export default function RegiserUser(){
+export default function RegiserUser() {
     return <div> Register User Placeholder </div>
 }

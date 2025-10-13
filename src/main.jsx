@@ -14,10 +14,10 @@ import RegisterNewItem from "./pages/RegisterNewItem.jsx";
 
 const router = createBrowserRouter([
   {
-    element: <Layout />,            
+    element: <Layout />,
     children: [
       { index: true, element: <Home /> },
-      { path: "scan", element: <Scan /> },     
+      { path: "scan", element: <Scan /> },
       { path: "my-items", element: <MyItems /> },
       { path: "register-item", element: <RegisterNewItem /> },
       { path: "transfer-ownership", element: <TransferOwnership /> },
@@ -36,6 +36,6 @@ ReactDOM.createRoot(document.getElementById("root")).render(
 // Behold SW
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("/sw.js").catch(() => {});
+    navigator.serviceWorker.register("/sw.js").catch(() => { });
   });
 }

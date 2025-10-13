@@ -1,6 +1,6 @@
 // src/components/Navbar.jsx
 import { Link, useLocation } from "react-router-dom";
-import nortagLogo from "../assets/nortag-logo.svg"; 
+import nortagLogo from "../assets/nortag-logo.svg";
 
 export default function Navbar() {
   const location = useLocation();
@@ -28,9 +28,8 @@ export default function Navbar() {
               <Link
                 key={path}
                 to={path}
-                className={`mx-2 hover:text-slate-900 ${
-                  active ? "text-slate-900 font-medium" : "text-slate-600"
-                }`}
+                className={`mx-2 hover:text-slate-900 ${active ? "text-slate-900 font-medium" : "text-slate-600"
+                  }`}
               >
                 {label}
               </Link>
