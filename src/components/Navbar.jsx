@@ -8,7 +8,7 @@ export default function Navbar() {
   const links = [
     { path: "/", label: "Hjem" },
     { path: "/my-items", label: "Mine eiendeler" },
-    { path: "/new-item", label: "Register ny eiendel" },
+    { path: "/register-item", label: "Register ny eiendel" },
     { path: "/scan", label: "Scan" },
   ];
 

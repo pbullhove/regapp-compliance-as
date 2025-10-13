@@ -3,13 +3,14 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
 import Layout from "./Layout.jsx";
+import TransferOwnership from "./pages/TransferOwnership.jsx";
 import Home from "./pages/Home.jsx";
 import Scan from "./pages/Scan.jsx";
 import MyItems from "./pages/MyItems.jsx";
 import Login from "./pages/Login.jsx";
 import RegiserUser from "./pages/RegisterUser.jsx";
-import AddItem from "./pages/AddItem.jsx";
 import "./index.css";
+import RegisterNewItem from "./pages/RegisterNewItem.jsx";
 
 const router = createBrowserRouter([
   {
@@ -18,11 +19,12 @@ const router = createBrowserRouter([
       { index: true, element: <Home /> },
       { path: "scan", element: <Scan /> },     
       { path: "my-items", element: <MyItems /> },
-      { path: "register-item", element: <AddItem /> },
+      { path: "register-item", element: <RegisterNewItem /> },
+      { path: "transfer-ownership", element: <TransferOwnership /> },
+      { path: "login", element: <Login /> },
+      { path: "register", element: <RegiserUser /> },
     ],
   },
-  { path: "/login", element: <Login /> },
-  { path: "/register", element: <RegiserUser /> },
 ]);
 
 ReactDOM.createRoot(document.getElementById("root")).render(
