@@ -1,6 +1,5 @@
 // src/pages/Scan.jsx
 import { useEffect, useRef, useState } from "react";
-import AppShell from "../components/AppShell.jsx";
 import Card from "../components/Card.jsx";
 import Button from "../components/Button.jsx";
 import { createLocalItem } from "../lib/store.js";
@@ -204,7 +203,7 @@ export default function Scan() {
   }
 
   return (
-    <AppShell title="Scan QR">
+    <>
       <Card>
         <div className="flex items-center justify-between mb-3">
           <h1 className="text-lg font-semibold flex items-center gap-2">
@@ -257,6 +256,6 @@ export default function Scan() {
         </div>
         {status && <p className="mt-2 text-sm text-gray-600">{status}</p>}
       </Card>
-    </AppShell>
+    </>
   );
 }

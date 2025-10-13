@@ -1,37 +1,72 @@
 // src/pages/MyItems.jsx
 
-import { useState } from "react";
-import AppShell from "../components/AppShell.jsx";
+import { useEffect, useState } from "react";
 import Card from "../components/Card.jsx";
 import Button from "../components/Button.jsx";
 import { Pencil, Trash2, Monitor, Tablet } from "lucide-react";
+import Modal from "../components/Modal.jsx";
+
+import {
+  loadItems, saveItems, createLocalItem, deleteLocalItem, updateLocalItem,
+  loadOwners, addOwner
+} from "../lib/store.js";
 
 export default function MyItems() {
   // Sample data - i fremtiden kan dette hentes fra localStorage eller API
-  const [items] = useState([
-    {
-      id: "PC-2024-001",
-      name: "Dell OptiPlex 7090",
-      type: "PC",
-      model: "OptiPlex 7090 MT",
-      serialNumber: "DXKG9X3",
-      owner: "meg",
-      location: "Kontor 101",
-      purchaseDate: "2024-01-15",
-      status: "Aktiv"
-    },
-    {
-      id: "TAB-2024-015",
-      name: "iPad Pro 12.9",
-      type: "Tablet", 
-      model: "iPad Pro 12.9-inch (6th gen)",
-      serialNumber: "DMQP8KL2WX",
-      owner: "meg",
-      location: "Mobil",
-      purchaseDate: "2024-03-20",
-      status: "Aktiv"
-    }
-  ]);
+  const [items, setItems] = useState([]);
+  const [owners, setOwners] = useState([]);
+
+  // form
+  const [title, setTitle] = useState("");
+  const [code, setCode] = useState("");
+  const [owner, setOwner] = useState("");
+
+
+  function persist(next) { setItems(next); saveItems(next); }
+
+  function remove(id) {
+    const next = deleteLocalItem(id);
+    setItems(next);
+    setToast("Slettet 🗑️");
+  }
+
+
+  function addNewOwner() {
+    if (!newOwner.trim()) return;
+    const next = addOwner(newOwner.trim());
+    setOwners(next);
+    setOwner(newOwner.trim());
+    setNewOwner("");
+    setShowOwnerAdd(false);
+    setToast("La til eier");
+  }
+
+  useEffect(() => {
+    setItems(loadItems());
+    const os = loadOwners();
+    setOwners(os);
+    if (os[0]) setOwner(os[0]);
+  }, []);
+
+
+  // edit modal
+  const [editOpen, setEditOpen] = useState(false);
+  const [editItem, setEditItem] = useState(null);
+  const [editTitle, setEditTitle] = useState("");
+  const [editCode, setEditCode] = useState("");
+  const [editOwner, setEditOwner] = useState("");
+
+
+  function update() {
+    const next = updateLocalItem(editItem.id, {
+      title: editTitle.trim(),
+      code: editCode.trim(),
+      owner: editOwner.trim(),
+    });
+    setItems(next);
+    setEditOpen(false);
+    setToast("Oppdatert ✏️");
+  }
 
   const getIcon = (type) => {
     switch (type.toLowerCase()) {
@@ -43,6 +78,15 @@ export default function MyItems() {
         return <Monitor size={20} className="text-gray-600" />;
     }
   };
+
+
+  useEffect(() => {
+    const items = loadItems();
+    setItems(items)
+
+    const owners = loadOwners();
+    setOwners(owners)
+  }, [])
 
   const getStatusColor = (status) => {
     switch (status.toLowerCase()) {
@@ -56,9 +100,9 @@ export default function MyItems() {
         return 'bg-gray-100 text-gray-800';
     }
   };
-
+  console.log("items: ", items)
   return (
-    <AppShell title="Mine eiendeler">
+    <>
       <Card>
         <div className="flex items-center justify-between mb-6">
           <h1 className="text-2xl font-bold text-gray-900">Mine eiendeler</h1>
@@ -145,6 +189,37 @@ export default function MyItems() {
           </div>
         </div>
       </Card>
-    </AppShell>
+
+      {/* Edit modal */}
+      <Modal
+        open={editOpen}
+        onClose={() => setEditOpen(false)}
+        title="Rediger registrering"
+        footer={
+          <>
+            <Button variant="subtle" onClick={() => setEditOpen(false)}>Avbryt</Button>
+            <Button onClick={update}>Lagre endringer</Button>
+          </>
+        }
+      >
+        <div>
+          <label className="text-xs text-gray-600">Tittel</label>
+          <input className="mt-1 w-full rounded-xl border p-3" value={editTitle} onChange={e => setEditTitle(e.target.value)} />
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label className="text-xs text-gray-600">Kode</label>
+            <input className="mt-1 w-full rounded-xl border p-3" value={editCode} onChange={e => setEditCode(e.target.value)} />
+          </div>
+          <div>
+            <label className="text-xs text-gray-600">Eier</label>
+            <select className="mt-1 w-full rounded-xl border p-3" value={editOwner} onChange={e => setEditOwner(e.target.value)}>
+              {owners.map(o => <option key={o} value={o}>{o}</option>)}
+            </select>
+          </div>
+        </div>
+      </Modal>
+
+    </>
   );
 }
