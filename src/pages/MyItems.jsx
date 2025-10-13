@@ -1,7 +1,6 @@
 // src/pages/MyItems.jsx
 
 import { useState } from "react";
-import AppShell from "../components/AppShell.jsx";
 import Card from "../components/Card.jsx";
 import Button from "../components/Button.jsx";
 import { Pencil, Trash2, Monitor, Tablet } from "lucide-react";
@@ -58,7 +57,7 @@ export default function MyItems() {
   };
 
   return (
-    <AppShell title="Mine eiendeler">
+    <>
       <Card>
         <div className="flex items-center justify-between mb-6">
           <h1 className="text-2xl font-bold text-gray-900">Mine eiendeler</h1>
@@ -145,6 +144,6 @@ export default function MyItems() {
           </div>
         </div>
       </Card>
-    </AppShell>
+      </>
   );
 }
