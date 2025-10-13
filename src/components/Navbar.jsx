@@ -9,6 +9,7 @@ export default function Navbar() {
     { path: "/", label: "Hjem" },
     { path: "/my-items", label: "Mine eiendeler" },
     { path: "/register-item", label: "Register ny eiendel" },
+    { path: "/transfer-ownership", label: "Overfør eierskap" },
     { path: "/scan", label: "Scan" },
   ];
 
