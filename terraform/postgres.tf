@@ -1,0 +1,54 @@
+
+resource "random_password" "postgres" {
+  length           = 32
+  special          = true
+  override_special = "!@#%&*"
+
+  keepers = {
+    version = tostring(local.postgre_database_password_version)
+  }
+}
+
+resource "azurerm_key_vault_secret" "postgres_password" {
+  name             = "postgres-admin-password"
+  key_vault_id     = azurerm_key_vault.main.id
+  value_wo         = random_password.postgres.result
+  value_wo_version = local.postgre_database_password_version
+}
+
+
+resource "azurerm_postgresql_flexible_server" "db_server" {
+  name                = local.postgres_server_name
+  resource_group_name = azurerm_resource_group.main.name
+  location            = azurerm_resource_group.main.location
+  version             = "17" # newest
+  administrator_login = local.postgre_database_username_login
+
+  administrator_password = random_password.postgres.result
+
+  storage_mb = 32768             # lowest available - 30 GB
+  sku_name   = "B_Standard_B1ms" # cheapest available
+
+  backup_retention_days        = 7
+  geo_redundant_backup_enabled = false
+  zone                         = "1" # Explicitly deploy in a single zone, cheaper
+}
+
+resource "azurerm_postgresql_flexible_server_database" "db" {
+  name      = local.postgres_db_name
+  server_id = azurerm_postgresql_flexible_server.db_server.id
+  collation = "en_US.utf8"
+  charset   = "utf8"
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
+resource "azurerm_postgresql_flexible_server_firewall_rule" "local_pc" {
+  for_each         = { for ip in local.postgre_whitelist_ips : ip.name => ip }
+  name             = each.value.name
+  server_id        = azurerm_postgresql_flexible_server.db_server.id
+  start_ip_address = each.value.start_ip
+  end_ip_address   = coalesce(each.value.end_ip, each.value.start_ip) # if end is not set, end becomes start as well. 
+}
