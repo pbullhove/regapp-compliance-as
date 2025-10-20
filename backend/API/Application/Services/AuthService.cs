@@ -1,4 +1,4 @@
-using API.Domain;
+using API.Application.Entities;
 using API.Infrastructure.Configuration;
 using API.Infrastructure.Data;
 using Microsoft.AspNetCore.Http.HttpResults;

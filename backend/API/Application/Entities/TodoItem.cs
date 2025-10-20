@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace API.Domain;
+namespace API.Application.Entities;
 
 public class TodoItem(string title)
 {

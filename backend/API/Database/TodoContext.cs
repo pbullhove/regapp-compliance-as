@@ -1,6 +1,6 @@
 // Data/TodoContext.cs
 
-using API.Domain;
+using API.Application.Entities;
 using Microsoft.EntityFrameworkCore;
 
 #pragma warning disable IDE0130 // Namespace does not match folder structure

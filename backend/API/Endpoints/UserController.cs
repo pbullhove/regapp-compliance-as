@@ -1,27 +1,29 @@
 using System.Security.Claims;
-using API.Application.UserService;
-using API.Domain;
+using API.Application.DTOs;
+using API.Application.Entities;
+using API.Infrastructure.Data;
 using API.Infrastructure.DTOs;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace API.Infrastructure.Endpoints.UserController;
 
 [ApiController]
 [Route("api/users")]
-public class UserController(UserService userService) : ControllerBase
+public class UserController(TodoContext context) : ControllerBase
 {
     [HttpGet]
     public async Task<IActionResult> GetUsers()
     {
-        var users = await userService.GetUsers();
+        var users = await context.Users.ToListAsync();
         return Ok(users);
     }
 
     [HttpGet("{id}")]
     public async Task<IActionResult> GetUserInfo(Guid id)
     {
-        var user = await userService.GetUserInfo(id);
+        var user = await context.Users.FindAsync(id);
         if (user == null)
             return NotFound(new { message = "User not found." });
 
@@ -34,9 +36,11 @@ public class UserController(UserService userService) : ControllerBase
     {
         var id = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         // Check if the idString is not null or empty and try to parse it to a Guid
+
         if (string.IsNullOrEmpty(id) || !Guid.TryParse(id, out var userId))
             return Unauthorized(new { message = "Invalid token or user not authenticated." });
-        var user = await userService.GetUserInfo(userId);
+
+        var user = await context.Users.FindAsync(id);
         if (user == null)
             return NotFound(new { message = "User not found." });
 
@@ -50,20 +54,25 @@ public class UserController(UserService userService) : ControllerBase
         if (!ModelState.IsValid)
             return BadRequest(new { message = "Invalid user data." });
 
-        var result = await userService.UpdateUser(updatedUser);
-        if (result == null)
+        var existingUser = await context.Users.FindAsync(updatedUser.Id);
+
+        if (existingUser == null)
             return NotFound(new { message = "User not found." });
 
-        return Ok(result);
+        context.Entry(existingUser).CurrentValues.SetValues(updatedUser);
+        await context.SaveChangesAsync();
+
+        return Ok(updatedUser);
     }
 
     [HttpDelete("{id}")]
     public async Task<IActionResult> DeleteUser(Guid id)
     {
-        var success = await userService.DeleteUser(id);
-        if (!success)
+        var user = await context.Users.FindAsync(id);
+        if (user == null)
             return NotFound(new { message = "User not found." });
-
+        context.Users.Remove(user);
+        await context.SaveChangesAsync();
         return NoContent();
     }
 }

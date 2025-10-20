@@ -1,6 +1,6 @@
-using API.Domain;
+using API.Application.Entities;
 
-namespace API.Infrastructure.DTOs;
+namespace API.Application.DTOs;
 
 public class UserDto(User user)
 {

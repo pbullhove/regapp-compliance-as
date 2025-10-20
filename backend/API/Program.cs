@@ -1,7 +1,5 @@
 using System.Text;
 using API.Application;
-using API.Application.TodoService;
-using API.Application.UserService;
 using API.Infrastructure.Configuration;
 using API.Infrastructure.Data;
 using API.Infrastructure.Middleware;
@@ -41,9 +39,7 @@ builder.Services.AddDbContext<TodoContext>(options =>
 );
 
 // Register Services with DI
-builder.Services.AddScoped<TodoService>();
 builder.Services.AddScoped<AuthService>();
-builder.Services.AddScoped<UserService>();
 builder.Services.AddScoped<ITokenService, TokenService>();
 builder.Services.AddScoped<IHashingService, HashingService>();
 
