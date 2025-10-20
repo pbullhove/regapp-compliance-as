@@ -3,12 +3,9 @@
 using API.Application.Entities;
 using Microsoft.EntityFrameworkCore;
 
-#pragma warning disable IDE0130 // Namespace does not match folder structure
-namespace API.Infrastructure.Data;
+namespace API.Database;
 
-#pragma warning restore IDE0130 // Namespace does not match folder structure
-
-public class TodoContext(DbContextOptions<TodoContext> options) : DbContext(options)
+public class DataContext(DbContextOptions<DataContext> options) : DbContext(options)
 {
     public DbSet<TodoItem> TodoItems { get; set; }
     public DbSet<User> Users { get; set; }

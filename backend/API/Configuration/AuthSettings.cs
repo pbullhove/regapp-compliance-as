@@ -1,9 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-#pragma warning disable IDE0130 // Namespace does not match folder structure
-namespace API.Infrastructure.Configuration;
-
-#pragma warning restore IDE0130 // Namespace does not match folder structure
+namespace API.Configuration;
 
 public class AuthSettings
 {

@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace API.Application.TodoService;
+namespace API.Application.DTOs;
 
 public class TodoItemCreateRequest
 {

@@ -1,14 +1,14 @@
 using API.Application.DTOs;
 using API.Application.Entities;
-using API.Infrastructure.Configuration;
-using API.Infrastructure.Data;
+using API.Configuration;
+using API.Database;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
 namespace API.Application.Services;
 
 public class AuthService(
-    TodoContext context,
+    DataContext db,
     ITokenService tokenService,
     IHashingService hashingService,
     IOptions<AuthSettings> options,
@@ -17,13 +17,13 @@ public class AuthService(
 {
     private readonly AuthSettings _authSettings = options.Value;
 
-    public async Task<RegisterResponse?> RegisterUser(AuthRequest request)
+    public async Task<RegisterResponse?> Register(AuthRequest request)
     {
         if (!ValidateRegistrationRequest(request))
             return null;
 
         hashingService.CreatePasswordHash(request.Password, out var passwordHash, out var salt);
-        var userId = new Guid();
+        var userId = Guid.NewGuid();
         var user = new User
         {
             Id = userId,
@@ -31,8 +31,8 @@ public class AuthService(
             Salt = salt,
             Email = request.Email
         };
-        context.Users.Add(user);
-        await context.SaveChangesAsync();
+        db.Users.Add(user);
+        await db.SaveChangesAsync();
 
         return new RegisterResponse
         {
@@ -46,7 +46,7 @@ public class AuthService(
         if (!IsValidLoginRequest(request))
             return null;
 
-        var user = await context.Users.FirstOrDefaultAsync(u => u.Email == request.Email);
+        var user = await db.Users.FirstOrDefaultAsync(u => u.Email == request.Email);
         if (user == null || IsUserLockedOut(user))
             return null;
 
@@ -54,7 +54,7 @@ public class AuthService(
         {
             user.FailedLoginAttempts = 0;
             user.LastSuccessfullLogin = DateTime.UtcNow;
-            await context.SaveChangesAsync();
+            await db.SaveChangesAsync();
             return tokenService.GenerateToken(user.Id, user.Email);
         }
 
@@ -66,8 +66,7 @@ public class AuthService(
             );
             user.FailedLoginAttempts = 0;
         }
-
-        await context.SaveChangesAsync();
+        await db.SaveChangesAsync();
         return null;
     }
 

@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace API.Application;
+namespace API.Application.DTOs;
 
 public class AuthRequest
 {

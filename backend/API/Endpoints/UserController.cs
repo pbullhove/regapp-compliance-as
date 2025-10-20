@@ -1,29 +1,28 @@
 using System.Security.Claims;
 using API.Application.DTOs;
 using API.Application.Entities;
-using API.Infrastructure.Data;
-using API.Infrastructure.DTOs;
+using API.Database;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
-namespace API.Infrastructure.Endpoints.UserController;
+namespace API.Endpoints;
 
 [ApiController]
 [Route("api/users")]
-public class UserController(TodoContext context) : ControllerBase
+public class UserController(DataContext db) : ControllerBase
 {
     [HttpGet]
     public async Task<IActionResult> GetUsers()
     {
-        var users = await context.Users.ToListAsync();
+        var users = await db.Users.ToListAsync();
         return Ok(users);
     }
 
     [HttpGet("{id}")]
     public async Task<IActionResult> GetUserInfo(Guid id)
     {
-        var user = await context.Users.FindAsync(id);
+        var user = await db.Users.FindAsync(id);
         if (user == null)
             return NotFound(new { message = "User not found." });
 
@@ -40,7 +39,7 @@ public class UserController(TodoContext context) : ControllerBase
         if (string.IsNullOrEmpty(id) || !Guid.TryParse(id, out var userId))
             return Unauthorized(new { message = "Invalid token or user not authenticated." });
 
-        var user = await context.Users.FindAsync(id);
+        var user = await db.Users.FindAsync(id);
         if (user == null)
             return NotFound(new { message = "User not found." });
 
@@ -54,13 +53,13 @@ public class UserController(TodoContext context) : ControllerBase
         if (!ModelState.IsValid)
             return BadRequest(new { message = "Invalid user data." });
 
-        var existingUser = await context.Users.FindAsync(updatedUser.Id);
+        var existingUser = await db.Users.FindAsync(updatedUser.Id);
 
         if (existingUser == null)
             return NotFound(new { message = "User not found." });
 
-        context.Entry(existingUser).CurrentValues.SetValues(updatedUser);
-        await context.SaveChangesAsync();
+        db.Entry(existingUser).CurrentValues.SetValues(updatedUser);
+        await db.SaveChangesAsync();
 
         return Ok(updatedUser);
     }
@@ -68,11 +67,11 @@ public class UserController(TodoContext context) : ControllerBase
     [HttpDelete("{id}")]
     public async Task<IActionResult> DeleteUser(Guid id)
     {
-        var user = await context.Users.FindAsync(id);
+        var user = await db.Users.FindAsync(id);
         if (user == null)
             return NotFound(new { message = "User not found." });
-        context.Users.Remove(user);
-        await context.SaveChangesAsync();
+        db.Users.Remove(user);
+        await db.SaveChangesAsync();
         return NoContent();
     }
 }

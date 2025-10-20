@@ -1,4 +1,5 @@
 using API.Application;
+using API.Application.DTOs;
 using API.Application.Services;
 using API.Infrastructure.Configuration;
 using Microsoft.AspNetCore.Authorization;
@@ -44,7 +45,7 @@ public class AuthController(
     {
         try
         {
-            var result = await service.RegisterUser(request);
+            var result = await service.Register(request);
             // Return 201 Created with a custom message if registration is successful
             SetJwtCookie(result.Token);
             return Created();

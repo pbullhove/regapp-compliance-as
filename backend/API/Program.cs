@@ -1,7 +1,8 @@
 using System.Text;
-using API.Application;
+using API.Application.Services;
+using API.Configuration;
+using API.Database;
 using API.Infrastructure.Configuration;
-using API.Infrastructure.Data;
 using API.Infrastructure.Middleware;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
@@ -31,7 +32,7 @@ builder
     .ValidateOnStart();
 
 // Configure EF Core to use MySQL
-builder.Services.AddDbContext<TodoContext>(options =>
+builder.Services.AddDbContext<DataContext>(options =>
     options.UseMySql(
         builder.Configuration.GetConnectionString("DefaultConnection"),
         new MySqlServerVersion(new Version(9, 0, 1)) // replace with your MySQL version
