@@ -11,13 +11,13 @@ using Microsoft.OpenApi.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Configure logging
-builder.Logging.ClearProviders(); // Clear default providers
-builder.Logging.AddConsole(); // Add console logging explicitly
-builder.Logging.SetMinimumLevel(LogLevel.Debug); // Set minimum log level
+builder.Logging.ClearProviders(); // AI slop??
+builder.Logging.AddConsole(); // TODO: should this be enabled ??
+builder.Logging.SetMinimumLevel(LogLevel.Debug);
 
-// Add services to the container.
 builder.Services.AddControllers();
+
+// Read environment variables and bind them to entities in /Configuration
 
 builder
     .Services.AddOptions<JwtSettings>()
@@ -35,33 +35,30 @@ builder
 builder.Services.AddDbContext<DataContext>(options =>
     options.UseMySql(
         builder.Configuration.GetConnectionString("DefaultConnection"),
-        new MySqlServerVersion(new Version(9, 0, 1)) // replace with your MySQL version
+        new MySqlServerVersion(new Version(9, 0, 1))
     )
 );
 
-// Register Services with DI
+// Register Application Services with Dependency Injection
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<ITokenService, TokenService>();
 builder.Services.AddScoped<IHashingService, HashingService>();
 
-// Configure CORS
+// Configure CORS to enable frontend application to call this API
 builder.Services.AddCors(options =>
 {
     options.AddPolicy(
         "AllowFrontendApp",
         builder =>
         {
-            builder
-                .WithOrigins("http://localhost:3000") // URL of the Next.js app
-                .AllowAnyMethod()
-                .AllowAnyHeader();
+            builder.WithOrigins("http://localhost:3000").AllowAnyMethod().AllowAnyHeader();
         }
     );
 });
 
 var jwtSettings = builder.Configuration.GetSection(JwtSettings.SectionName).Get<JwtSettings>();
 
-var key = Encoding.ASCII.GetBytes(jwtSettings.SecretKey);
+// TODO add some validation here to check your jwtSettings class
 
 builder
     .Services.AddAuthentication(options =>
@@ -81,7 +78,9 @@ builder
             ValidateIssuerSigningKey = true,
             ValidIssuer = jwtSettings.Issuer,
             ValidAudience = jwtSettings.Audience,
-            IssuerSigningKey = new SymmetricSecurityKey(key)
+            IssuerSigningKey = new SymmetricSecurityKey(
+                Encoding.ASCII.GetBytes(jwtSettings.SecretKey)
+            )
         };
 
         // Enable the ability to read the token from a cookie
@@ -105,6 +104,7 @@ builder.Services.AddSwaggerGen(c =>
 });
 
 var app = builder.Build();
+
 app.UseMiddleware<RequestLoggingMiddleware>();
 app.UseMiddleware<ValidationExceptionMiddleware>();
 
@@ -123,9 +123,9 @@ app.UseHttpsRedirection();
 // Configure the HTTP request pipeline.
 app.UseAuthentication();
 app.UseAuthorization();
-
 app.MapControllers();
 
 app.Run();
 
-public partial class Program { } // Denne har vi slik at integrasjonstestene kan spinne en versjon av Program.
+// Denne har vi slik at integrasjonstestene kan spinne en versjon av Program.
+public partial class Program { }
