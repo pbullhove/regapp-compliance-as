@@ -5,7 +5,7 @@ using API.Infrastructure.Configuration;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 
-namespace API.Application;
+namespace API.Application.Services;
 
 public class TokenService(IOptions<JwtSettings> jwtSettings) : ITokenService
 {

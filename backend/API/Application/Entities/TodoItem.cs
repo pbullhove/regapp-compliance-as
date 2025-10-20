@@ -5,9 +5,9 @@ namespace API.Application.Entities;
 public class TodoItem(string title)
 {
     [Key]
-    public Guid Id { get; set; } = new();
+    public Guid Id { get; set; } = Guid.NewGuid();
 
-    public bool IsCompleted { get; set; }
+    public bool IsCompleted { get; set; } = false;
 
     [Required]
     public string Title { get; set; } = title;

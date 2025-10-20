@@ -1,11 +1,11 @@
+using API.Application.DTOs;
 using API.Application.Entities;
 using API.Infrastructure.Configuration;
 using API.Infrastructure.Data;
-using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
-namespace API.Application;
+namespace API.Application.Services;
 
 public class AuthService(
     TodoContext context,
@@ -17,14 +17,10 @@ public class AuthService(
 {
     private readonly AuthSettings _authSettings = options.Value;
 
-    public async Task<IEnumerable<User>> GetUsers()
+    public async Task<RegisterResponse?> RegisterUser(AuthRequest request)
     {
-        return await context.Users.ToListAsync();
-    }
-
-    public async Task<RegisterResponse> RegisterUser(AuthRequest request)
-    {
-        ValidateRegistrationRequest(request);
+        if (!ValidateRegistrationRequest(request))
+            return null;
 
         hashingService.CreatePasswordHash(request.Password, out var passwordHash, out var salt);
         var userId = new Guid();
@@ -69,8 +65,6 @@ public class AuthService(
                 _authSettings.FailedLoginLockoutDurationMinutes
             );
             user.FailedLoginAttempts = 0;
-            await context.SaveChangesAsync();
-            return null;
         }
 
         await context.SaveChangesAsync();
@@ -97,10 +91,4 @@ public class AuthService(
     {
         return hashingService.VerifyPasswordHash(password, user.PasswordHash, user.Salt);
     }
-}
-
-public class RegisterResponse
-{
-    public Guid UserId { get; set; }
-    public required string Token { get; set; }
 }

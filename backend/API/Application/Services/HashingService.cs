@@ -1,7 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 
-namespace API.Application;
+namespace API.Application.Services;
 
 public class HashingService : IHashingService
 {

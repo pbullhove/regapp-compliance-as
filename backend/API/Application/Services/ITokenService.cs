@@ -1,4 +1,4 @@
-namespace API.Application;
+namespace API.Application.Services;
 
 public interface ITokenService
 {

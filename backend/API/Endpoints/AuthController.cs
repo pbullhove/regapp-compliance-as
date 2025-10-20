@@ -1,10 +1,10 @@
 using API.Application;
+using API.Application.Services;
 using API.Infrastructure.Configuration;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
-using Xunit.Sdk;
 
 namespace API.Endpoints;
 
@@ -17,8 +17,6 @@ public class AuthController(
 ) : ControllerBase
 {
     private readonly JwtSettings _jwtSettings = jwtSettings.Value;
-    private readonly ILogger<AuthController> _logger = logger;
-    private readonly AuthService _service = service;
 
     // Private helper method to set the JWT token as an HttpOnly cookie
     private void SetJwtCookie(string token)
@@ -35,8 +33,8 @@ public class AuthController(
     }
 
     [Authorize]
-    [HttpGet("check", Name = "Check Authentication")]
-    public bool CheckAuthorization()
+    [HttpGet("check", Name = "Check Auth")]
+    public bool CheckAuth()
     {
         return true;
     }
@@ -46,17 +44,15 @@ public class AuthController(
     {
         try
         {
-            var result = await _service.RegisterUser(request);
+            var result = await service.RegisterUser(request);
             // Return 201 Created with a custom message if registration is successful
-            var uri = Url.Action("GetUser", new { id = result.UserId });
-
             SetJwtCookie(result.Token);
             return Created();
         }
         catch (ArgumentException ex)
         {
             // Log the exception if needed
-            _logger.LogWarning(ex, "Invalid registration attempt: {Message}", ex.Message);
+            logger.LogWarning(ex, "Invalid registration attempt: {Message}", ex.Message);
 
             // Return 400 Bad Request with the error message
             return BadRequest(ex.Message);
@@ -65,13 +61,13 @@ public class AuthController(
         {
             if (ex.InnerException == null || !ex.InnerException.Message.Contains("Duplicate"))
                 return StatusCode(500, "An error occurred while registering the user.");
-            _logger.LogWarning(ex, "Duplicate registration attempt: {Message}", ex.Message);
+            logger.LogWarning(ex, "Duplicate registration attempt: {Message}", ex.Message);
             return BadRequest("Username already exists.");
         }
         catch (Exception ex)
         {
             // For other exceptions, log the error and return 500 Internal Server Error
-            _logger.LogError(ex, "An unexpected error occurred during registration");
+            logger.LogError(ex, "An unexpected error occurred during registration");
             return StatusCode(500, "Internal server error");
         }
     }
@@ -82,7 +78,7 @@ public class AuthController(
         try
         {
             var token =
-                await _service.Login(request)
+                await service.Login(request)
                 ?? throw new ArgumentException("invalid login request");
             SetJwtCookie(token);
             return Ok();
@@ -90,7 +86,7 @@ public class AuthController(
         catch (ArgumentException ex)
         {
             // Log the exception if needed
-            _logger.LogWarning(ex, "Invalid login attempt for user: {Username}", request.Email);
+            logger.LogWarning(ex, "Invalid login attempt for user: {Username}", request.Email);
 
             // Return 401 Unautorized with the error message
             return Unauthorized(ex.Message);
@@ -98,13 +94,13 @@ public class AuthController(
         catch (Exception ex)
         {
             // For other exceptions, log the error and return 500 Internal Server Error
-            _logger.LogError(ex, "An unexpected error occurred during login");
+            logger.LogError(ex, "An unexpected error occurred during login");
             return StatusCode(500, "Internal server error");
         }
     }
 
     [HttpPost("logout", Name = "Logout")]
-    public async Task<ActionResult> Logout()
+    public ActionResult Logout()
     {
         SetJwtCookie("");
         return Ok();
