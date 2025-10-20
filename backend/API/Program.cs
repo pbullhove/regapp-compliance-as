@@ -129,7 +129,6 @@ app.UseAuthorization();
 
 app.MapControllers();
 
-// Configure SignalR endpoint
 app.Run();
 
 public partial class Program { } // Denne har vi slik at integrasjonstestene kan spinne en versjon av Program.
