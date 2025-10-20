@@ -1,0 +1,9 @@
+### Post Request with GUID
+
+POST http://localhost:5027/api/todo
+Accept: */*
+Content-Type: application/json
+
+{
+    "title": "{{$guid}}"
+}
