@@ -4,6 +4,7 @@ using API.Configuration;
 using API.Database;
 using API.Infrastructure.Configuration;
 using API.Infrastructure.Middleware;
+using Azure.Identity;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -11,7 +12,15 @@ using Microsoft.OpenApi.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Logging.ClearProviders(); // AI slop??
+// Configure Azure Key Vault
+var keyVaultUrl = builder.Configuration["KeyVault:Url"];
+if (!string.IsNullOrEmpty(keyVaultUrl))
+{
+    var keyVaultUri = new Uri(keyVaultUrl);
+    builder.Configuration.AddAzureKeyVault(keyVaultUri, new DefaultAzureCredential());
+}
+
+builder.Logging.ClearProviders();
 builder.Logging.AddConsole(); // TODO: should this be enabled ??
 builder.Logging.SetMinimumLevel(LogLevel.Debug);
 
@@ -31,12 +40,9 @@ builder
     .ValidateDataAnnotations()
     .ValidateOnStart();
 
-// Configure EF Core to use MySQL
+// Configure EF Core to use PostgreSQL
 builder.Services.AddDbContext<DataContext>(options =>
-    options.UseMySql(
-        builder.Configuration.GetConnectionString("DefaultConnection"),
-        new MySqlServerVersion(new Version(9, 0, 1))
-    )
+    options.UseNpgsql(builder.Configuration.GetConnectionString("postgres"))
 );
 
 // Register Application Services with Dependency Injection
@@ -49,9 +55,9 @@ builder.Services.AddCors(options =>
 {
     options.AddPolicy(
         "AllowFrontendApp",
-        builder =>
+        cors =>
         {
-            builder.WithOrigins("http://localhost:3000").AllowAnyMethod().AllowAnyHeader();
+            cors.WithOrigins("http://localhost:3000").AllowAnyMethod().AllowAnyHeader();
         }
     );
 });

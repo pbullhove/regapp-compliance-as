@@ -5,7 +5,7 @@ locals {
   tenant_id           = "e0dd2e65-6f2e-4c2f-bfed-5e71642d3883" # Peter Bull's tenant
   key_vault_name      = "regapp-prod-001-kv"
 
-  postgres_db_name                  = "regapp-prod-db-pgsql"
+  postgres_db_name                  = "prod"
   postgres_server_name              = "regapp-prod-db-pgsql-server"
   postgre_database_username_login   = "psqladmin"
   postgre_database_password_version = 1 # change to rotate

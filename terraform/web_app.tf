@@ -32,9 +32,9 @@ resource "azurerm_linux_web_app" "web_app" {
 
   app_settings = {
     "DOCKER_ENABLE_CI"               = true,
+    "KeyVault__Url"                  = azurerm_key_vault.main.vault_uri
     "ConnectionStrings__BlobStorage" = "DefaultEndpointsProtocol=https;AccountName=${azurerm_storage_account.storage.name};AccountKey=${azurerm_storage_account.storage.primary_access_key};EndpointSuffix=core.windows.net"
-    # TODO rename default connection to postgres
-    "ConnectionStrings__DefaultConnection" = "Host=${azurerm_postgresql_flexible_server.db_server.name}.postgres.database.azure.com;Database=${azurerm_postgresql_flexible_server_database.db.name};Port=5432;Username=${local.postgre_database_username_login};Password=${random_password.postgres.result};Ssl Mode=Require;Trust Server Certificate=true;"
+    "ConnectionStrings__postgres" = "Host=${azurerm_postgresql_flexible_server.db_server.name}.postgres.database.azure.com;Database=${azurerm_postgresql_flexible_server_database.db.name};Port=5432;Username=${local.postgre_database_username_login};Password=${random_password.postgres.result};Ssl Mode=Require;Trust Server Certificate=true;"
     #"ConnectionStrings__ApplicationInsights" = "var.application_insights_connection_string,"
     "API_URL"       = "https://${local.web_app_name}.azurewebsites.net"
     "Jwt__Secret"   = random_password.jwt_secret.result
