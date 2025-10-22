@@ -22,4 +22,4 @@ RUN dotnet publish backend/API/Api.csproj -c Release -o /out --no-restore
 FROM base AS final
 WORKDIR /app
 COPY --from=build /out .
-CMD ["sh","-c","dotnet /app/*.dll"]
+CMD ["sh","-c","dotnet /app/Api.dll"]
