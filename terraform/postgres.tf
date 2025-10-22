@@ -62,5 +62,13 @@ resource "azurerm_postgresql_flexible_server_firewall_rule" "local_pc" {
   name             = each.value.name
   server_id        = azurerm_postgresql_flexible_server.db_server.id
   start_ip_address = each.value.start_ip
-  end_ip_address   = coalesce(each.value.end_ip, each.value.start_ip) # if end is not set, end becomes start as well. 
+  end_ip_address   = coalesce(each.value.end_ip, each.value.start_ip) # if end is not set, end becomes start as well.
+}
+
+resource "azurerm_postgresql_flexible_server_firewall_rule" "app_service" {
+  for_each         = toset(split(",", azurerm_linux_web_app.web_app.outbound_ip_addresses))
+  name             = "app-service-${replace(each.value, ".", "-")}"
+  server_id        = azurerm_postgresql_flexible_server.db_server.id
+  start_ip_address = each.value
+  end_ip_address   = each.value
 }
