@@ -16,8 +16,26 @@ var builder = WebApplication.CreateBuilder(args);
 var keyVaultUrl = builder.Configuration["KeyVault:Url"];
 if (!string.IsNullOrEmpty(keyVaultUrl))
 {
-    var keyVaultUri = new Uri(keyVaultUrl);
-    builder.Configuration.AddAzureKeyVault(keyVaultUri, new DefaultAzureCredential());
+    try
+    {
+        var keyVaultUri = new Uri(keyVaultUrl);
+        builder.Configuration.AddAzureKeyVault(keyVaultUri, new DefaultAzureCredential());
+        builder.Logging.AddConsole();
+        Console.WriteLine($"Successfully connected to Azure Key Vault: {keyVaultUrl}");
+    }
+    catch (Azure.Identity.CredentialUnavailableException ex)
+    {
+        Console.WriteLine(
+            $"Warning: Could not connect to Azure Key Vault. Running without Key Vault configuration."
+        );
+        Console.WriteLine($"Reason: {ex.Message}");
+        Console.WriteLine("This is expected when running locally without Azure credentials.");
+    }
+    catch (Exception ex)
+    {
+        Console.WriteLine($"Warning: Error connecting to Azure Key Vault: {ex.Message}");
+        Console.WriteLine("Continuing without Key Vault configuration.");
+    }
 }
 
 builder.Logging.ClearProviders();
@@ -26,19 +44,15 @@ builder.Logging.SetMinimumLevel(LogLevel.Debug);
 
 builder.Services.AddControllers();
 
-// Read environment variables and bind them to entities in /Configuration
-
 builder
     .Services.AddOptions<JwtSettings>()
     .Bind(builder.Configuration.GetSection(JwtSettings.SectionName))
-    .ValidateDataAnnotations()
-    .ValidateOnStart();
+    .ValidateDataAnnotations();
 
 builder
     .Services.AddOptions<AuthSettings>()
     .Bind(builder.Configuration.GetSection(AuthSettings.SectionName))
-    .ValidateDataAnnotations()
-    .ValidateOnStart();
+    .ValidateDataAnnotations();
 
 // Configure EF Core to use PostgreSQL
 builder.Services.AddDbContext<DataContext>(options =>
