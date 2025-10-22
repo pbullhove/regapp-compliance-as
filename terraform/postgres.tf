@@ -9,6 +9,11 @@ resource "random_password" "postgres" {
   }
 }
 
+resource "azurerm_key_vault_secret" "postgres_username" {
+  name         = "postgres-admin-username"
+  key_vault_id = azurerm_key_vault.main.id
+  value        = azurerm_postgresql_flexible_server.db_server.administrator_login
+}
 resource "azurerm_key_vault_secret" "postgres_password" {
   name             = "postgres-admin-password"
   key_vault_id     = azurerm_key_vault.main.id
