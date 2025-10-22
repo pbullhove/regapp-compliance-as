@@ -7,7 +7,7 @@ env:
   ACR_NAME: regappcontainerregistry001
   ACR_LOGIN_SERVER: regappcontainerregistry001.azurecr.io
   IMAGE_NAME: api
-  DOCKERFILE: backend/API/Dockerfile   # <- FIXED
+  DOCKERFILE: ./Dockerfile   # <- FIXED
   CONTEXT: .                           # repo root
 
 jobs:
