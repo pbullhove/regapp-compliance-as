@@ -111,6 +111,14 @@ builder.Services.AddSwaggerGen(c =>
 
 var app = builder.Build();
 
+// Seed the database
+using (var scope = app.Services.CreateScope())
+{
+    var services = scope.ServiceProvider;
+    var context = services.GetRequiredService<DataContext>();
+    DatabaseSeeder.SeedData(context);
+}
+
 app.UseMiddleware<RequestLoggingMiddleware>();
 app.UseMiddleware<ValidationExceptionMiddleware>();
 
