@@ -126,11 +126,34 @@ builder.Services.AddSwaggerGen(c =>
 var app = builder.Build();
 
 // Seed the database
-using (var scope = app.Services.CreateScope())
+try
 {
-    var services = scope.ServiceProvider;
-    var context = services.GetRequiredService<DataContext>();
-    DatabaseSeeder.SeedData(context);
+    using (var scope = app.Services.CreateScope())
+    {
+        var services = scope.ServiceProvider;
+        var context = services.GetRequiredService<DataContext>();
+        DatabaseSeeder.SeedData(context);
+        Console.WriteLine("Database seeded successfully.");
+    }
+}
+catch (Npgsql.NpgsqlException ex)
+{
+    Console.WriteLine($"Warning: Could not connect to PostgreSQL database.");
+    Console.WriteLine($"Reason: {ex.Message}");
+    Console.WriteLine("The application will start but database operations will fail.");
+    Console.WriteLine("Common causes: Database is down, network issues, IP not whitelisted, or incorrect connection string.");
+}
+catch (TimeoutException ex)
+{
+    Console.WriteLine($"Warning: Database connection timed out.");
+    Console.WriteLine($"Reason: {ex.Message}");
+    Console.WriteLine("The application will start but database operations will fail.");
+}
+catch (Exception ex)
+{
+    Console.WriteLine($"Warning: Database initialization failed: {ex.GetType().Name}");
+    Console.WriteLine($"Message: {ex.Message}");
+    Console.WriteLine("The application will start but database operations will fail.");
 }
 
 app.UseMiddleware<RequestLoggingMiddleware>();
