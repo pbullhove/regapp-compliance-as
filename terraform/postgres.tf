@@ -22,6 +22,13 @@ resource "azurerm_key_vault_secret" "postgres_password" {
 }
 
 
+resource "azurerm_key_vault_secret" "postgres_connection_string" {
+  name         = "ConnectionStrings--DefaultConnection"
+  value        = "Host=${azurerm_postgresql_flexible_server.db_server.name}.postgres.database.azure.com;Database=${azurerm_postgresql_flexible_server_database.db.name};Port=5432;Username=${local.postgre_database_username_login};Password=${random_password.postgres.result};Ssl Mode=Require;Trust Server Certificate=true;"
+  key_vault_id = azurerm_key_vault.main.id
+}
+
+
 resource "azurerm_postgresql_flexible_server" "db_server" {
   name                = local.postgres_server_name
   resource_group_name = azurerm_resource_group.main.name

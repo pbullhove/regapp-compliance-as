@@ -33,7 +33,6 @@ resource "azuread_service_principal" "app" {
 resource "azuread_application_password" "app" {
   application_id = azuread_application.app.id
   display_name   = "terraform-generated-secret"
-  end_date       = timeadd(timestamp(), "8760h") # 1 year from now
 }
 
 # Data source for current Azure AD config
@@ -41,14 +40,14 @@ data "azuread_client_config" "current" {}
 
 # Store Client ID in Key Vault
 resource "azurerm_key_vault_secret" "app_client_id" {
-  name         = "app-client-id"
+  name         = "regapp-application-clientid"
   value        = azuread_application.app.client_id
   key_vault_id = azurerm_key_vault.main.id
 }
 
 # Store Client Secret in Key Vault
 resource "azurerm_key_vault_secret" "app_client_secret" {
-  name         = "app-client-secret"
+  name         = "regapp-application-clientsecret"
   value        = azuread_application_password.app.value
   key_vault_id = azurerm_key_vault.main.id
 }

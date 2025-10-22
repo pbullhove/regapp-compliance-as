@@ -5,6 +5,7 @@ resource "azurerm_key_vault" "main" {
   tenant_id           = local.tenant_id
   sku_name            = "standard"
 
+  # Terraform/deployment principal - full management access
   access_policy {
     tenant_id = data.azurerm_client_config.current.tenant_id
     object_id = data.azurerm_client_config.current.object_id
@@ -16,4 +17,16 @@ resource "azurerm_key_vault" "main" {
       "Delete"
     ]
   }
+
+  # Web app managed identity - read-only access
+  access_policy {
+    tenant_id = local.tenant_id
+    object_id = azurerm_linux_web_app.web_app.identity[0].principal_id
+
+    secret_permissions = [
+      "Get",
+      "List"
+    ]
+  }
 }
+
