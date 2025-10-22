@@ -159,12 +159,8 @@ catch (Exception ex)
 app.UseMiddleware<RequestLoggingMiddleware>();
 app.UseMiddleware<ValidationExceptionMiddleware>();
 
-// Configure the HTTP request pipeline.
-if (app.Environment.IsDevelopment())
-{
-    app.UseSwagger();
-    app.UseSwaggerUI();
-}
+app.UseSwagger();
+app.UseSwaggerUI();
 
 // Use the CORS policy
 app.UseCors("AllowFrontendApp");
