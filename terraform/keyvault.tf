@@ -14,7 +14,8 @@ resource "azurerm_key_vault" "main" {
       "Get",
       "List",
       "Set",
-      "Delete"
+      "Delete",
+      "Purge"
     ]
   }
 
