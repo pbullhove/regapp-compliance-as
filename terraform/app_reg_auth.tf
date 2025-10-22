@@ -35,8 +35,6 @@ resource "azuread_application_password" "app" {
   display_name   = "terraform-generated-secret"
 }
 
-# Data source for current Azure AD config
-data "azuread_client_config" "current" {}
 
 # Store Client ID in Key Vault
 resource "azurerm_key_vault_secret" "app_client_id" {

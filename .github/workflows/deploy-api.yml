@@ -1,18 +1,18 @@
 name: build-and-push-acr
 on:
   push:
-    branches: [ "main" ]
-    tags: [ "v*.*.*" ]
-
+    branches:
+      - main
 env:
-  ACR_NAME: myregistry
-  ACR_LOGIN_SERVER: myregistry.azurecr.io
+  ACR_NAME: regappcontainerregistry001
+  ACR_LOGIN_SERVER: regappcontainerregistry001.azurecr.io
   IMAGE_NAME: api
   DOCKERFILE: backend/API/Dockerfile   # <- FIXED
   CONTEXT: .                           # repo root
 
 jobs:
   build-and-push:
+    environment: release
     runs-on: ubuntu-latest
     permissions:
       id-token: write
@@ -24,9 +24,10 @@ jobs:
       - name: Azure login (OIDC)
         uses: azure/login@v2
         with:
-          client-id: ${{ secrets.AZURE_CLIENT_ID }}
-          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
-          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          client-id: ${{ secrets.CLIENT_ID }}
+          tenant-id: ${{ secrets.TENANT_ID }}
+          subscription-id: ${{ secrets.SUBSCRIPTION_ID }}
+
 
       - name: Docker login to ACR (AAD-based)
         run: az acr login --name $ACR_NAME
@@ -40,6 +41,8 @@ jobs:
             type=semver,pattern={{version}}
             type=ref,event=branch
             type=sha,format=short
+            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
+
 
       - name: Build & Push
         uses: docker/build-push-action@v5

@@ -20,6 +20,10 @@ locals {
 
   storage_account_name = "regappfiles001st"
 
+
+  gh_owner = "compliance-no"
+  gh_repo  = "RegApp"
+
   auth = {
     # dette er settings som kommer fra auth, må lage en app reg i azure først
     # kan jo gjøre det via terraform og sette det også etter hvert
