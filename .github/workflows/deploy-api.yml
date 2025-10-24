@@ -7,8 +7,8 @@ env:
   ACR_NAME: regappcontainerregistry001
   ACR_LOGIN_SERVER: regappcontainerregistry001.azurecr.io
   IMAGE_NAME: api
-  DOCKERFILE: ./Dockerfile   # <- FIXED
-  CONTEXT: .                           # repo root
+  DOCKERFILE: ./Dockerfile # <- FIXED
+  CONTEXT: . # repo root
 
 jobs:
   build-and-push:
@@ -28,7 +28,6 @@ jobs:
           tenant-id: ${{ secrets.TENANT_ID }}
           subscription-id: ${{ secrets.SUBSCRIPTION_ID }}
 
-
       - name: Docker login to ACR (AAD-based)
         run: az acr login --name $ACR_NAME
 
@@ -42,7 +41,6 @@ jobs:
             type=ref,event=branch
             type=sha,format=short
             type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
-
 
       - name: Build & Push
         uses: docker/build-push-action@v5
