@@ -60,6 +60,18 @@ export async function checkAuth() {
   }
 }
 
+export async function getCurrentUser() {
+  const res = await fetch(`${API}/api/auth/me`, {
+    credentials: "include",
+  });
+
+  if (!res.ok) {
+    throw new Error("Not authenticated");
+  }
+
+  return res.json();
+}
+
 // Asset endpoints
 export async function getAssets() {
   const res = await fetch(`${API}/api/assets`, {

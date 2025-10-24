@@ -1,9 +1,11 @@
 // src/components/Navbar.jsx
 import { Link, useLocation } from "react-router-dom";
 import nortagLogo from "../assets/nortag-logo.svg";
+import { useCurrentUser } from "../hooks/useAuth";
 
 export default function Navbar() {
   const location = useLocation();
+  const { data: currentUser } = useCurrentUser();
 
   const links = [
     { path: "/", label: "Hjem" },
@@ -11,7 +13,6 @@ export default function Navbar() {
     { path: "/register-item", label: "Register ny eiendel" },
     { path: "/transfer-ownership", label: "Overfør eierskap" },
     { path: "/scan", label: "Scan" },
-    { path: "/login", label: "Logg inn" },
   ];
 
   return (
@@ -36,6 +37,19 @@ export default function Navbar() {
               </Link>
             );
           })}
+          {currentUser ? (
+            <span className="mx-2 text-slate-900 font-medium">
+              {currentUser.email}
+            </span>
+          ) : (
+            <Link
+              to="/login"
+              className={`mx-2 hover:text-slate-900 ${location.pathname === "/login" ? "text-slate-900 font-medium" : "text-slate-600"
+                }`}
+            >
+              Logg inn
+            </Link>
+          )}
         </nav>
       </div>
     </header>

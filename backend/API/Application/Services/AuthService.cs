@@ -83,4 +83,9 @@ public class AuthService(
     {
         return hashingService.VerifyPasswordHash(password, user.PasswordHash, user.Salt);
     }
+
+    public async Task<User?> GetUserByEmail(string email)
+    {
+        return await db.Users.FirstOrDefaultAsync(u => u.Email == email);
+    }
 }

@@ -2,5 +2,5 @@ namespace API.Application.Services;
 
 public interface ITokenService
 {
-    string GenerateToken(Guid userId, string username);
+    string GenerateToken(Guid userId, string email);
 }

@@ -1,3 +1,4 @@
+using System.Reflection.Metadata;
 using API.Application;
 using API.Application.DTOs;
 using API.Application.Services;
@@ -38,6 +39,24 @@ public class AuthController(
     public bool CheckAuth()
     {
         return true;
+    }
+
+    [Authorize]
+    [HttpGet("me", Name = "Get Current User")]
+    public async Task<ActionResult> GetCurrentUser()
+    {
+        var userEmail = User.Claims.FirstOrDefault(c => c.Type == System.Security.Claims.ClaimTypes.Email)?.Value;
+        if (userEmail == null)
+        {
+            logger.LogWarning("No email claim found in token");
+            return Unauthorized();
+        }
+
+        var user = await service.GetUserByEmail(userEmail);
+        if (user == null)
+            return NotFound();
+
+        return Ok(new { email = user.Email, fullName = user.FullName });
     }
 
     [HttpPost("register", Name = "Register")]

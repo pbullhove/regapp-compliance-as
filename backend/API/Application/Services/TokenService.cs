@@ -11,14 +11,14 @@ public class TokenService(IOptions<JwtSettings> jwtSettings) : ITokenService
 {
     private readonly JwtSettings _jwtSettings = jwtSettings.Value;
 
-    public string GenerateToken(Guid userId, string username)
+    public string GenerateToken(Guid userId, string email)
     {
         // Create claims for the token (you can add more claims as needed)
         var claims = new[]
         {
             new Claim(JwtRegisteredClaimNames.Sub, userId.ToString()),
             new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
-            new Claim("username", username)
+            new Claim(JwtRegisteredClaimNames.Email, email),
         };
 
         // Create the signing key
