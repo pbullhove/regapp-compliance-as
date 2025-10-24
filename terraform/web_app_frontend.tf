@@ -1,7 +1,7 @@
 
 # Frontend web app uses the same service plan as backend (defined in web_app_backend.tf)
 
-resource "azurerm_linux_web_app" "web_app_frontend" {
+resource "azurerm_linux_web_app" "frontend" {
   name                = local.web_app_frontend_name
   location            = azurerm_resource_group.main.location
   resource_group_name = azurerm_resource_group.main.name
@@ -38,7 +38,7 @@ resource "azurerm_container_registry_webhook" "frontend" {
   actions = ["push"]
   scope   = local.frontend_container_image_name
 
-  service_uri = "https://${azurerm_linux_web_app.web_app_frontend.site_credential.0.name}:${azurerm_linux_web_app.web_app_frontend.site_credential.0.password}@${azurerm_linux_web_app.web_app_frontend.name}.scm.azurewebsites.net/api/registry/webhook"
+  service_uri = "https://${azurerm_linux_web_app.frontend.site_credential.0.name}:${azurerm_linux_web_app.frontend.site_credential.0.password}@${azurerm_linux_web_app.frontend.name}.scm.azurewebsites.net/api/registry/webhook"
   status      = "enabled"
 
   custom_headers = {

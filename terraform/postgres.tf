@@ -66,9 +66,12 @@ resource "azurerm_postgresql_flexible_server_firewall_rule" "local_pc" {
   end_ip_address   = coalesce(each.value.end_ip, each.value.start_ip) # if end is not set, end becomes start as well.
 }
 
-resource "azurerm_postgresql_flexible_server_firewall_rule" "app_service" {
-  for_each         = toset(split(",", azurerm_linux_web_app.web_app.outbound_ip_addresses))
-  name             = "app-service-${replace(each.value, ".", "-")}"
+# Backend web app outbound IP firewall rules
+# Note: These IPs are only known after the web app is created
+# Use 'terraform apply -target=azurerm_linux_web_app.api' first, then run full apply
+resource "azurerm_postgresql_flexible_server_firewall_rule" "backend_app_service" {
+  for_each         = toset(split(",", azurerm_linux_web_app.api.outbound_ip_addresses))
+  name             = "backend-app-${replace(each.value, ".", "-")}"
   server_id        = azurerm_postgresql_flexible_server.db_server.id
   start_ip_address = each.value
   end_ip_address   = each.value

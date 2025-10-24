@@ -8,7 +8,7 @@ resource "azurerm_service_plan" "asp" {
   sku_name            = local.web_app_sku_name
 }
 
-resource "azurerm_linux_web_app" "web_app" {
+resource "azurerm_linux_web_app" "api" {
   name                = local.web_app_backend_name
   location            = azurerm_resource_group.main.location
   resource_group_name = azurerm_resource_group.main.name
@@ -31,13 +31,6 @@ resource "azurerm_linux_web_app" "web_app" {
     # Connection strings are read from Key Vault via AddAzureKeyVault in Program.cs
     #"ConnectionStrings__ApplicationInsights" = "var.application_insights_connection_string,"
     "API_URL" = "https://${local.web_app_backend_name}.azurewebsites.net"
-
-    # Azure AD Authentication Settings
-    "AzureAd__ClientId" = local.auth.azure_entra_client_id
-    "AzureAd__TenantId" = local.auth.azure_entra_tenant_id
-    "AzureAd__Audience" = local.auth.azure_entra_audience
-    "AzureAd__Instance" = "https://login.microsoftonline.com/"
-
     # Auth Settings
     "AuthSettings__MaxFailedLoginAttempts"            = 5
     "AuthSettings__FailedLoginLockoutDurationMinutes" = 15
@@ -58,7 +51,7 @@ resource "azurerm_container_registry_webhook" "api" {
   actions = ["push"]
   scope   = local.backend_container_image_name
 
-  service_uri = "https://${azurerm_linux_web_app.web_app.site_credential.0.name}:${azurerm_linux_web_app.web_app.site_credential.0.password}@${azurerm_linux_web_app.web_app.name}.scm.azurewebsites.net/api/registry/webhook"
+  service_uri = "https://${azurerm_linux_web_app.api.site_credential.0.name}:${azurerm_linux_web_app.api.site_credential.0.password}@${azurerm_linux_web_app.api.name}.scm.azurewebsites.net/api/registry/webhook"
   status      = "enabled"
 
   custom_headers = {

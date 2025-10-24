@@ -25,7 +25,7 @@ resource "azurerm_key_vault_access_policy" "terraform" {
 resource "azurerm_key_vault_access_policy" "web_app" {
   key_vault_id = azurerm_key_vault.main.id
   tenant_id    = local.tenant_id
-  object_id    = azurerm_linux_web_app.web_app.identity[0].principal_id
+  object_id    = azurerm_linux_web_app.api.identity[0].principal_id
 
   secret_permissions = [
     "Get",
