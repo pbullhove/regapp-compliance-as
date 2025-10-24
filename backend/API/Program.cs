@@ -73,8 +73,8 @@ builder.Services.AddCors(options =>
         {
             cors.WithOrigins(
                     "http://localhost:3000",
-                    "http://localhost:5173", // Vite default dev port
-                    "https://regapp-app.azurewebsites.net/"
+                    "http://localhost:5173",
+                    "https://regapp-app.azurewebsites.net"
                 )
                 .AllowAnyMethod()
                 .AllowAnyHeader()
