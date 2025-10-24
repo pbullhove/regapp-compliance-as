@@ -60,19 +60,51 @@ export async function checkAuth() {
   }
 }
 
-// Item endpoints
-export async function createItem(payload) {
-  return json(new Request(`${API}/api/items`, {
+// Asset endpoints
+export async function getAssets() {
+  const res = await fetch(`${API}/api/assets`, {
+    credentials: "include",
+  });
+
+  if (!res.ok) {
+    throw new Error("Failed to fetch assets");
+  }
+
+  return res.json();
+}
+
+export async function getAsset(id) {
+  const res = await fetch(`${API}/api/assets/${id}`, {
+    credentials: "include",
+  });
+
+  if (!res.ok) {
+    throw new Error("Failed to fetch asset");
+  }
+
+  return res.json();
+}
+
+export async function createAsset(asset) {
+  const res = await fetch(`${API}/api/assets`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
-  }));
+    credentials: "include",
+    body: JSON.stringify(asset),
+  });
+
+  if (!res.ok) {
+    throw new Error("Failed to create asset");
+  }
+
+  return res.json();
 }
 
-export async function listItems() {
-  return json(new Request(`${API}/api/items`, { method: "GET" }));
-}
+export async function deleteAsset(id) {
+  const res = await fetch(`${API}/api/assets/${id}`, {
+    method: "DELETE",
+    credentials: "include",
+  });
 
-export async function deleteItem(id) {
-  return fetch(`${API}/api/items/${id}`, { method: "DELETE" });
+  return res.ok;
 }

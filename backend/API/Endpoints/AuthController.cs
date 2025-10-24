@@ -56,18 +56,10 @@ public class AuthController(
             SetJwtCookie(result.Value!.Token);
             return Created();
         }
-        catch (DbUpdateException ex)
-        {
-            if (ex.InnerException == null || !ex.InnerException.Message.Contains("Duplicate"))
-                return StatusCode(500, "An error occurred while registering the user.");
-            logger.LogWarning(ex, "Duplicate registration attempt: {Message}", ex.Message);
-            return BadRequest("Username already exists.");
-        }
         catch (Exception ex)
         {
-            // For other exceptions, log the error and return 500 Internal Server Error
             logger.LogError(ex, "An unexpected error occurred during registration");
-            return StatusCode(500, "Internal server error");
+            return StatusCode(500, new { errors = new[] { new { Code = "ServerError", Message = "En uventet feil oppstod. Prøv igjen senere." } } });
         }
     }
 
@@ -89,9 +81,8 @@ public class AuthController(
         }
         catch (Exception ex)
         {
-            // For other exceptions, log the error and return 500 Internal Server Error
             logger.LogError(ex, "An unexpected error occurred during login");
-            return StatusCode(500, "Internal server error");
+            return StatusCode(500, new { errors = new[] { new { Code = "ServerError", Message = "En uventet feil oppstod. Prøv igjen senere." } } });
         }
     }
 

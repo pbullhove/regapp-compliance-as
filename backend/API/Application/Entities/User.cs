@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 
 namespace API.Application.Entities;
 
@@ -11,9 +12,11 @@ public class User
     public string? FullName { get; set; }
 
     [Required]
+    [JsonIgnore]
     public required byte[] PasswordHash { get; set; }
 
     [Required]
+    [JsonIgnore]
     public required byte[] Salt { get; set; }
 
     [StringLength(255)]

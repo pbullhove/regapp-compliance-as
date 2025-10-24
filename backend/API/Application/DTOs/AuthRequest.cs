@@ -7,7 +7,7 @@ public class AuthRequest
 {
     [Required]
     [EmailAddress]
-    [DefaultValue("user@example.com")]
+    [DefaultValue("user@email.com")]
     public required string Email { get; set; }
 
     [Required]

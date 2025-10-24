@@ -74,6 +74,7 @@ builder.Services.AddCors(options =>
             cors.WithOrigins(
                     "http://localhost:3000",
                     "http://localhost:5173",
+                    "http://localhost:5027",
                     "https://regapp-app.azurewebsites.net"
                 )
                 .AllowAnyMethod()

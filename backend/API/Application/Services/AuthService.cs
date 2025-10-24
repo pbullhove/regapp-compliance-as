@@ -19,6 +19,10 @@ public class AuthService(
 
     public async Task<Result<RegisterResponse>> Register(AuthRequest request)
     {
+        var existingUser = await db.Users.FirstOrDefaultAsync(u => u.Email == request.Email);
+        if (existingUser != null)
+            return Result<RegisterResponse>.Failure(new Error("DuplicateEmail", "En bruker med denne e-postadressen eksisterer allerede."));
+
         hashingService.CreatePasswordHash(request.Password, out var passwordHash, out var salt);
         var userId = Guid.NewGuid();
         var user = new User
