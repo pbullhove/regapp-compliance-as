@@ -25,12 +25,10 @@ locals {
   gh_repo  = "RegApp"
 
   auth = {
-    # dette er settings som kommer fra auth, må lage en app reg i azure først
-    # kan jo gjøre det via terraform og sette det også etter hvert
-    # men det er TODO. 
-    azure_entra_client_id = ""
-    azure_entra_tenant_id = ""
-    azure_entra_audience  = "" # same as client id
+    # Azure AD options from app registration
+    azure_entra_client_id = azuread_application.app.client_id
+    azure_entra_tenant_id = local.tenant_id
+    azure_entra_audience  = azuread_application.app.client_id # same as client id
   }
 
   postgre_whitelist_ips = [
@@ -38,6 +36,11 @@ locals {
       start_ip = "178.232.143.2"
       end_ip   = "178.232.143.2"
       name     = "peter-ing-12"
+    },
+    {
+      start_ip = "178.232.234.130"
+      end_ip   = "178.232.234.130"
+      name     = "peter-ing-12-air"
     }
   ]
 }

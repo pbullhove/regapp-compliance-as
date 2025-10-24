@@ -17,11 +17,8 @@ public class AuthService(
 {
     private readonly AuthSettings _authSettings = options.Value;
 
-    public async Task<RegisterResponse?> Register(AuthRequest request)
+    public async Task<Result<RegisterResponse>> Register(AuthRequest request)
     {
-        if (!ValidateRegistrationRequest(request))
-            return null;
-
         hashingService.CreatePasswordHash(request.Password, out var passwordHash, out var salt);
         var userId = Guid.NewGuid();
         var user = new User
@@ -34,28 +31,31 @@ public class AuthService(
         db.Users.Add(user);
         await db.SaveChangesAsync();
 
-        return new RegisterResponse
+        var response = new RegisterResponse
         {
             UserId = userId,
             Token = tokenService.GenerateToken(userId, user.Email)
         };
+
+        return Result<RegisterResponse>.Success(response);
     }
 
-    public async Task<string?> Login(AuthRequest request)
+    public async Task<Result<string>> Login(AuthRequest request)
     {
-        if (!IsValidLoginRequest(request))
-            return null;
-
         var user = await db.Users.FirstOrDefaultAsync(u => u.Email == request.Email);
-        if (user == null || IsUserLockedOut(user))
-            return null;
+        if (user == null)
+            return Result<string>.Failure(new Error("InvalidCredentials", "Invalid email or password"));
+
+        if (IsUserLockedOut(user))
+            return Result<string>.Failure(new Error("AccountLocked", "Account is temporarily locked due to too many failed login attempts"));
 
         if (IsPasswordValid(request.Password, user))
         {
             user.FailedLoginAttempts = 0;
             user.LastSuccessfullLogin = DateTime.UtcNow;
             await db.SaveChangesAsync();
-            return tokenService.GenerateToken(user.Id, user.Email);
+            var token = tokenService.GenerateToken(user.Id, user.Email);
+            return Result<string>.Success(token);
         }
 
         user.FailedLoginAttempts += 1;
@@ -67,18 +67,7 @@ public class AuthService(
             user.FailedLoginAttempts = 0;
         }
         await db.SaveChangesAsync();
-        return null;
-    }
-
-    private static bool IsValidLoginRequest(AuthRequest request)
-    {
-        return !(string.IsNullOrEmpty(request.Email) || string.IsNullOrEmpty(request.Password));
-    }
-
-    private bool ValidateRegistrationRequest(AuthRequest request)
-    {
-        IsValidLoginRequest(request);
-        return request.Password.Length < _authSettings.MinimumPasswordLength;
+        return Result<string>.Failure(new Error("InvalidCredentials", "Invalid email or password"));
     }
 
     private static bool IsUserLockedOut(User user)

@@ -40,6 +40,16 @@ resource "azurerm_linux_web_app" "web_app" {
     "Jwt__Secret"   = random_password.jwt_secret.result
     "Jwt__Issuer"   = "https://${local.web_app_name}.azurewebsites.net"
     "Jwt__Audience" = "https://${local.web_app_name}.azurewebsites.net"
+
+    # Azure AD Authentication Settings
+    "AzureAd__ClientId"  = local.auth.azure_entra_client_id
+    "AzureAd__TenantId"  = local.auth.azure_entra_tenant_id
+    "AzureAd__Audience"  = local.auth.azure_entra_audience
+    "AzureAd__Instance"  = "https://login.microsoftonline.com/"
+
+    # Auth Settings
+    "AuthSettings__MaxFailedLoginAttempts"              = 5
+    "AuthSettings__FailedLoginLockoutDurationMinutes"   = 15
   }
 
   identity {

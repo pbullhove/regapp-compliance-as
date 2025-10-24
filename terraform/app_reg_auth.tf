@@ -49,3 +49,17 @@ resource "azurerm_key_vault_secret" "app_client_secret" {
   value        = azuread_application_password.app.value
   key_vault_id = azurerm_key_vault.main.id
 }
+
+# Store Azure AD Tenant ID in Key Vault
+resource "azurerm_key_vault_secret" "azure_entra_tenant_id" {
+  name         = "azure-entra-tenant-id"
+  value        = local.tenant_id
+  key_vault_id = azurerm_key_vault.main.id
+}
+
+# Store Azure AD Audience in Key Vault (same as client ID)
+resource "azurerm_key_vault_secret" "azure_entra_audience" {
+  name         = "azure-entra-audience"
+  value        = azuread_application.app.client_id
+  key_vault_id = azurerm_key_vault.main.id
+}

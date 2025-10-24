@@ -46,17 +46,15 @@ public class AuthController(
         try
         {
             var result = await service.Register(request);
-            // Return 201 Created with a custom message if registration is successful
-            SetJwtCookie(result.Token);
-            return Created();
-        }
-        catch (ArgumentException ex)
-        {
-            // Log the exception if needed
-            logger.LogWarning(ex, "Invalid registration attempt: {Message}", ex.Message);
 
-            // Return 400 Bad Request with the error message
-            return BadRequest(ex.Message);
+            if (!result.IsSuccess)
+            {
+                logger.LogWarning("Registration failed: {Errors}", string.Join(", ", result.Errors.Select(e => e.Message)));
+                return BadRequest(new { errors = result.Errors.Select(e => new { e.Code, e.Message }) });
+            }
+
+            SetJwtCookie(result.Value!.Token);
+            return Created();
         }
         catch (DbUpdateException ex)
         {
@@ -78,19 +76,16 @@ public class AuthController(
     {
         try
         {
-            var token =
-                await service.Login(request)
-                ?? throw new ArgumentException("invalid login request");
-            SetJwtCookie(token);
-            return Ok();
-        }
-        catch (ArgumentException ex)
-        {
-            // Log the exception if needed
-            logger.LogWarning(ex, "Invalid login attempt for user: {Username}", request.Email);
+            var result = await service.Login(request);
 
-            // Return 401 Unautorized with the error message
-            return Unauthorized(ex.Message);
+            if (!result.IsSuccess)
+            {
+                logger.LogWarning("Login failed for user {Email}: {Errors}", request.Email, string.Join(", ", result.Errors.Select(e => e.Message)));
+                return Unauthorized(new { errors = result.Errors.Select(e => new { e.Code, e.Message }) });
+            }
+
+            SetJwtCookie(result.Value!);
+            return Ok();
         }
         catch (Exception ex)
         {
