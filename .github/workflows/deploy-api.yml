@@ -1,4 +1,5 @@
-name: build-and-push-acr
+name: build-and-push-backend
+
 on:
   push:
     branches:
@@ -7,8 +8,8 @@ env:
   ACR_NAME: regappcontainerregistry001
   ACR_LOGIN_SERVER: regappcontainerregistry001.azurecr.io
   IMAGE_NAME: api
-  DOCKERFILE: ./Dockerfile # <- FIXED
-  CONTEXT: . # repo root
+  DOCKERFILE: ./backend/Dockerfile
+  CONTEXT: ./backend
 
 jobs:
   build-and-push:

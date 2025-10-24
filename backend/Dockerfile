@@ -11,12 +11,12 @@ FROM mcr.microsoft.com/dotnet/sdk:9.0 AS build
 WORKDIR /src
 
 # Copy just the project first (better cache)
-COPY backend/API/Api.csproj backend/API/
-RUN dotnet restore backend/API/Api.csproj
+COPY API/Api.csproj API/
+RUN dotnet restore API/Api.csproj
 
 # Copy the rest of the app
-COPY backend/API/. backend/API/
-RUN dotnet publish backend/API/Api.csproj -c Release -o /out --no-restore
+COPY API/. API/
+RUN dotnet publish API/Api.csproj -c Release -o /out --no-restore
 
 # ---- Final ----
 FROM base AS final
