@@ -1,3 +1,9 @@
+# Node / Frontend
+node_modules
+dist
+dist-ssr
+*.local
+
 # Logs
 logs
 *.log
@@ -7,29 +13,30 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
-node_modules
-dist
-dist-ssr
+# .NET / Backend
 bin
 obj
-*.local
+*.user
+*.suo
+
+# Terraform
+.terraform
+.terraform*
+*.tfstate
+*.tfstate.*
+*.tfvars
+
+# Environment
+.env
+.env.local
+.env.*.local
 
 # Editor directories and files
-.terraform
 .vscode/*
 !.vscode/extensions.json
 .idea
 .DS_Store
-*.suo
 *.ntvs*
 *.njsproj
 *.sln
 *.sw?
-
-
-
-
-
-.env
-*.tfstate
-.terraform*

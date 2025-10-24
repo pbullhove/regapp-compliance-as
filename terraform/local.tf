@@ -10,9 +10,13 @@ locals {
   postgre_database_username_login   = "psqladmin"
   postgre_database_password_version = 1 # change to rotate
 
-  web_app_name                           = "regapp-prod-app"
-  web_app_sku_name                       = "B1"
-  web_app_container_image_name           = "api:latest"
+  web_app_backend_name  = "regapp-api"
+  web_app_frontend_name = "regapp-app"
+  web_app_sku_name      = "B1"
+
+  backend_container_image_name  = "api:latest"
+  frontend_container_image_name = "frontend:latest"
+
   web_app_service_plan_name              = "regapp-prod-appserviceplan"
   azure_container_registry_web_hook_name = "regappapilatestwebhook"
   azure_container_registry_rg_name       = "regapp-container-registry-rg"
