@@ -11,6 +11,7 @@ export default function Navbar() {
     { path: "/register-item", label: "Register ny eiendel" },
     { path: "/transfer-ownership", label: "Overfør eierskap" },
     { path: "/scan", label: "Scan" },
+    { path: "/login", label: "Logg inn" },
   ];
 
   return (

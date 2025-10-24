@@ -8,6 +8,59 @@ async function json(req) {
   return res.json();
 }
 
+// Auth endpoints
+export async function login(email, password) {
+  const res = await fetch(`${API}/api/auth/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include", // Include cookies
+    body: JSON.stringify({ email, password }),
+  });
+
+  if (!res.ok) {
+    const error = await res.json();
+    throw new Error(error.errors?.[0]?.message || "Login failed");
+  }
+
+  return res.ok;
+}
+
+export async function register(email, password) {
+  const res = await fetch(`${API}/api/auth/register`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include", // Include cookies
+    body: JSON.stringify({ email, password }),
+  });
+
+  if (!res.ok) {
+    const error = await res.json();
+    throw new Error(error.errors?.[0]?.message || "Registration failed");
+  }
+
+  return res.ok;
+}
+
+export async function logout() {
+  const res = await fetch(`${API}/api/auth/logout`, {
+    method: "POST",
+    credentials: "include",
+  });
+  return res.ok;
+}
+
+export async function checkAuth() {
+  try {
+    const res = await fetch(`${API}/api/auth/check`, {
+      credentials: "include",
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+// Item endpoints
 export async function createItem(payload) {
   return json(new Request(`${API}/api/items`, {
     method: "POST",

@@ -19,8 +19,8 @@ resource "azurerm_linux_web_app" "frontend" {
   }
 
   app_settings = {
-    "DOCKER_ENABLE_CI" = true,
-    "VITE_API_URL"     = "https://${local.web_app_backend_name}.azurewebsites.net"
+    "DOCKER_ENABLE_CI" = true
+    # Note: VITE_API_URL is baked into the frontend at build time (see Dockerfile and GitHub Actions)
   }
 
   identity {

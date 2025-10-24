@@ -71,7 +71,14 @@ builder.Services.AddCors(options =>
         "AllowFrontendApp",
         cors =>
         {
-            cors.WithOrigins("http://localhost:3000").AllowAnyMethod().AllowAnyHeader();
+            cors.WithOrigins(
+                    "http://localhost:3000",
+                    "http://localhost:5173", // Vite default dev port
+                    "https://regapp-app.azurewebsites.net/"
+                )
+                .AllowAnyMethod()
+                .AllowAnyHeader()
+                .AllowCredentials(); // Allow cookies for JWT token
         }
     );
 });

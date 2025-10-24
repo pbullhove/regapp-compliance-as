@@ -13,7 +13,11 @@ RUN npm ci
 # Copy source code
 COPY . .
 
-# Build the app
+# Build argument for API URL (set during docker build)
+ARG VITE_API_URL=https://regapp-api.azurewebsites.net
+ENV VITE_API_URL=$VITE_API_URL
+
+# Build the app (Vite bakes VITE_API_URL into the JavaScript bundle)
 RUN npm run build
 
 # ---- Runtime Stage ----
