@@ -1,9 +1,4 @@
 
-resource "random_password" "jwt_secret" {
-  length = 64
-  upper  = true
-  lower  = true
-}
 
 resource "azurerm_service_plan" "asp" {
   name                = local.web_app_service_plan_name
@@ -31,25 +26,21 @@ resource "azurerm_linux_web_app" "web_app" {
   }
 
   app_settings = {
-    "DOCKER_ENABLE_CI"               = true,
-    "KeyVault__Url"                  = azurerm_key_vault.main.vault_uri
-    "ConnectionStrings__BlobStorage" = "DefaultEndpointsProtocol=https;AccountName=${azurerm_storage_account.storage.name};AccountKey=${azurerm_storage_account.storage.primary_access_key};EndpointSuffix=core.windows.net"
-    "ConnectionStrings__postgres" = "Host=${azurerm_postgresql_flexible_server.db_server.name}.postgres.database.azure.com;Database=${azurerm_postgresql_flexible_server_database.db.name};Port=5432;Username=${local.postgre_database_username_login};Password=${random_password.postgres.result};Ssl Mode=Require;Trust Server Certificate=true;"
+    "DOCKER_ENABLE_CI" = true,
+    "KeyVault__Url"    = azurerm_key_vault.main.vault_uri
+    # Connection strings are read from Key Vault via AddAzureKeyVault in Program.cs
     #"ConnectionStrings__ApplicationInsights" = "var.application_insights_connection_string,"
-    "API_URL"       = "https://${local.web_app_name}.azurewebsites.net"
-    "Jwt__Secret"   = random_password.jwt_secret.result
-    "Jwt__Issuer"   = "https://${local.web_app_name}.azurewebsites.net"
-    "Jwt__Audience" = "https://${local.web_app_name}.azurewebsites.net"
+    "API_URL" = "https://${local.web_app_name}.azurewebsites.net"
 
     # Azure AD Authentication Settings
-    "AzureAd__ClientId"  = local.auth.azure_entra_client_id
-    "AzureAd__TenantId"  = local.auth.azure_entra_tenant_id
-    "AzureAd__Audience"  = local.auth.azure_entra_audience
-    "AzureAd__Instance"  = "https://login.microsoftonline.com/"
+    "AzureAd__ClientId" = local.auth.azure_entra_client_id
+    "AzureAd__TenantId" = local.auth.azure_entra_tenant_id
+    "AzureAd__Audience" = local.auth.azure_entra_audience
+    "AzureAd__Instance" = "https://login.microsoftonline.com/"
 
     # Auth Settings
-    "AuthSettings__MaxFailedLoginAttempts"              = 5
-    "AuthSettings__FailedLoginLockoutDurationMinutes"   = 15
+    "AuthSettings__MaxFailedLoginAttempts"            = 5
+    "AuthSettings__FailedLoginLockoutDurationMinutes" = 15
   }
 
   identity {
