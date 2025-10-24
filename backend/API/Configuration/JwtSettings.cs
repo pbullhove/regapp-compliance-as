@@ -23,8 +23,3 @@ public class JwtSettings
     [Required]
     public string TokenName { get; set; }
 }
-
-// [OptionsValidator]
-// public partial class JwtSettingsValidator : IValidateOptions<JwtSettings> { }
-// can do the validation like this, check Nick Chapsas video
-// this is much faster to boot up, and optimized, but will run when you call the endpoint, not on start.

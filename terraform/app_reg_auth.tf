@@ -36,30 +36,45 @@ resource "azuread_application_password" "app" {
 }
 
 
-# Store Client ID in Key Vault
-resource "azurerm_key_vault_secret" "app_client_id" {
-  name         = "regapp-application-clientid"
+# Store Azure AD Audience in Key Vault (same as client ID)
+resource "azurerm_key_vault_secret" "azure_entra_audience" {
+  name         = "azure-entra-audience"
   value        = azuread_application.app.client_id
   key_vault_id = azurerm_key_vault.main.id
 }
 
-# Store Client Secret in Key Vault
-resource "azurerm_key_vault_secret" "app_client_secret" {
-  name         = "regapp-application-clientsecret"
-  value        = azuread_application_password.app.value
-  key_vault_id = azurerm_key_vault.main.id
-}
-
-# Store Azure AD Tenant ID in Key Vault
-resource "azurerm_key_vault_secret" "azure_entra_tenant_id" {
-  name         = "azure-entra-tenant-id"
+resource "azurerm_key_vault_secret" "azuread_tenant_id" {
+  name         = "AzureAd--TenantId"
   value        = local.tenant_id
   key_vault_id = azurerm_key_vault.main.id
 }
 
-# Store Azure AD Audience in Key Vault (same as client ID)
-resource "azurerm_key_vault_secret" "azure_entra_audience" {
-  name         = "azure-entra-audience"
+resource "azurerm_key_vault_secret" "azuread_client_id" {
+  name         = "AzureAd--ClientId"
+  value        = azuread_application.app.client_id
+  key_vault_id = azurerm_key_vault.main.id
+}
+
+resource "azurerm_key_vault_secret" "azuread_client_secret" {
+  name         = "AzureAd--ClientSecret"
+  value        = azuread_application_password.app.value
+  key_vault_id = azurerm_key_vault.main.id
+}
+
+resource "azurerm_key_vault_secret" "azuread_instance" {
+  name         = "AzureAd--Instance"
+  value        = "https://login.microsoftonline.com/"
+  key_vault_id = azurerm_key_vault.main.id
+}
+
+resource "azurerm_key_vault_secret" "azuread_callback_path" {
+  name         = "AzureAd--CallbackPath"
+  value        = "/signin-oidc"
+  key_vault_id = azurerm_key_vault.main.id
+}
+
+resource "azurerm_key_vault_secret" "azuread_audience" {
+  name         = "AzureAd--Audience"
   value        = azuread_application.app.client_id
   key_vault_id = azurerm_key_vault.main.id
 }
